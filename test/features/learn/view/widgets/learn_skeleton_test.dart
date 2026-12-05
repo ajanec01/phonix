@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phonix/features/learn/view/widgets/learn_skeleton.dart';
 import 'package:phonix/features/learn/view/widgets/shimmer_box.dart';

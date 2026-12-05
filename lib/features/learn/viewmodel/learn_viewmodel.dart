@@ -5,11 +5,9 @@ import 'learn_state.dart';
 
 class LearnViewModel extends ViewModel<LearnState> {
   LearnViewModel({
-    required CurriculumRepository curriculumRepository,
-    required ProgressRepository progressRepository,
-  })  : _curriculumRepository = curriculumRepository,
-        _progressRepository = progressRepository,
-        super(LearnStateLoading());
+    required this._curriculumRepository,
+    required this._progressRepository,
+  })  : super(LearnStateLoading());
 
   final CurriculumRepository _curriculumRepository;
   final ProgressRepository _progressRepository;

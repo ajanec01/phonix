@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 IconData aspectIcon(String key) => switch (key) {
       'ear' => CupertinoIcons.ear,

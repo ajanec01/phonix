@@ -4,11 +4,9 @@ import 'aspect_state.dart';
 
 class AspectViewModel extends ViewModel<AspectState> {
   AspectViewModel({
-    required CurriculumRepository repository,
-    required int phaseNumber,
-  })  : _repository = repository,
-        _phaseNumber = phaseNumber,
-        super(AspectStateLoading());
+    required this._repository,
+    required this._phaseNumber,
+  })  : super(AspectStateLoading());
 
   final CurriculumRepository _repository;
   final int _phaseNumber;

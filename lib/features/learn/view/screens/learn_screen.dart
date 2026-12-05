@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../theme/app_colors.dart';
 import '../../data/repository/curriculum_repository.dart';
 import '../../data/repository/progress_repository.dart';

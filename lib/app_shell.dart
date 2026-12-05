@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'features/learn/view/screens/learn_screen.dart';
 import 'features/library/library_screen.dart';
 import 'features/play/play_screen.dart';
