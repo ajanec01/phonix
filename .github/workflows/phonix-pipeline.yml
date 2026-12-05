@@ -38,7 +38,7 @@ jobs:
         run: |
           LABELS=$(gh issue view $ISSUE_NUMBER --json labels -q '.labels[].name')
           if echo "$LABELS" | grep -q "epic"; then
-            claude --model claude-sonnet-4-6 --settings '{"advisorModel":"claude-opus-4-7"}' --dangerously-skip-permissions --print \
+            claude --model claude-sonnet-5 --settings '{"advisorModel":"claude-opus-5"}' --dangerously-skip-permissions --print \
               "Issue #${ISSUE_NUMBER} (epic) has been labeled 'next'. $(cat .claude/routines/issue-creator.md)"
           else
             echo "Skipping: Issue #${ISSUE_NUMBER} does not have the 'epic' label"
@@ -62,7 +62,7 @@ jobs:
           GH_TOKEN: ${{ secrets.AGENT_GH_PAT }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          claude --model claude-sonnet-4-6 --dangerously-skip-permissions --print \
+          claude --model claude-sonnet-5 --dangerously-skip-permissions --print \
             "Issue #${ISSUE_NUMBER} has been labeled needs-validation. $(cat .claude/routines/issue-validator.md)"
 
   # Issue labeled 'agent:issue-revision' → issue-creator addresses validator concerns
@@ -83,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ secrets.AGENT_GH_PAT }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          claude --model claude-sonnet-4-6 --settings '{"advisorModel":"claude-opus-4-7"}' --dangerously-skip-permissions --print \
+          claude --model claude-sonnet-5 --settings '{"advisorModel":"claude-opus-5"}' --dangerously-skip-permissions --print \
             "Issue #${ISSUE_NUMBER} has been labeled agent:issue-revision — the validator has raised concerns. $(cat .claude/routines/issue-creator.md)"
 
   # Issue labeled 'user:needs-clarification' → issue-creator addresses user feedback
@@ -104,7 +104,7 @@ jobs:
           GH_TOKEN: ${{ secrets.AGENT_GH_PAT }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          claude --model claude-sonnet-4-6 --settings '{"advisorModel":"claude-opus-4-7"}' --dangerously-skip-permissions --print \
+          claude --model claude-sonnet-5 --settings '{"advisorModel":"claude-opus-5"}' --dangerously-skip-permissions --print \
             "Issue #${ISSUE_NUMBER} has been labeled user:needs-clarification — the user has feedback. $(cat .claude/routines/issue-creator.md)"
 
   # ── PR TRACK ───────────────────────────────────────────────────────────────
@@ -118,6 +118,12 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -133,7 +139,7 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
         run: |
-          claude --model claude-opus-4-7 --dangerously-skip-permissions --print \
+          claude --model claude-opus-5 --dangerously-skip-permissions --print \
             "Issue #${ISSUE_NUMBER}: ${ISSUE_TITLE} has been approved. $(cat .claude/routines/implementer.md)"
 
   # PR labeled 'needs-peer-review' → pr-reviewer reviews the PR
@@ -165,7 +171,7 @@ jobs:
           GH_TOKEN: ${{ secrets.AGENT_GH_PAT }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          claude --model claude-opus-4-7 --dangerously-skip-permissions --print \
+          claude --model claude-opus-5 --dangerously-skip-permissions --print \
             "PR #${PR_NUMBER} has been labeled needs-peer-review. $(cat .claude/routines/pr-reviewer.md)"
 
   # PR labeled 'user:needs-clarification' → implementer answers user question (no code changes)
@@ -177,6 +183,12 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -187,7 +199,7 @@ jobs:
           GH_TOKEN: ${{ secrets.AGENT_GH_PAT }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          claude --model claude-opus-4-7 --dangerously-skip-permissions --print \
+          claude --model claude-opus-5 --dangerously-skip-permissions --print \
             "PR #${PR_NUMBER} has been labeled user:needs-clarification — the user has a question. $(cat .claude/routines/implementer.md)"
 
   # PR labeled 'agent:pr-revision' → implementer addresses reviewer concerns
@@ -199,6 +211,12 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -213,7 +231,7 @@ jobs:
           GH_TOKEN: ${{ secrets.AGENT_GH_PAT }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          claude --model claude-opus-4-7 --dangerously-skip-permissions --print \
+          claude --model claude-opus-5 --dangerously-skip-permissions --print \
             "PR #${PR_NUMBER} has been labeled agent:pr-revision — the reviewer has raised concerns. $(cat .claude/routines/implementer.md)"
 
   # PR labeled 'user:needs-changes' → implementer addresses user feedback
@@ -225,6 +243,12 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter pub get
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -239,5 +263,5 @@ jobs:
           GH_TOKEN: ${{ secrets.AGENT_GH_PAT }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          claude --model claude-opus-4-7 --dangerously-skip-permissions --print \
+          claude --model claude-opus-5 --dangerously-skip-permissions --print \
             "PR #${PR_NUMBER} has been labeled user:needs-changes — the user has feedback. $(cat .claude/routines/implementer.md)"

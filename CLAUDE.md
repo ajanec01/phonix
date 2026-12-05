@@ -108,6 +108,29 @@ Target 100% test coverage on all new and modified code. Every PR must include:
 
 Run `flutter test --coverage` before opening a PR.
 
+The implementer and pr-reviewer CI jobs install the Flutter toolchain, pinned to the version in
+`pubspec.yaml`, so agents can and must run both of these before opening or updating a PR:
+
+```
+flutter analyze --fatal-infos
+flutter test --coverage
+```
+
+`analyze-and-test` is a required status check on `main` with `enforce_admins`, so a PR that fails
+either command cannot be merged by anyone. Do not open a PR without running them.
+
+## Flutter version
+
+`pubspec.yaml` declares an exact `flutter:` version under `environment:`, and both workflows read it
+via flutter-action's `flutter-version-file`. It is the single source of truth — never add a second
+version anywhere, and never change `channel`/`flutter-version` in a workflow to work around a
+mismatch. Because the constraint is exact, `flutter pub get` hard-fails on any other SDK; that is
+intentional. Local development must match the pinned version.
+
+Note: for `pull_request`-triggered jobs, GitHub reads the workflow definition from the PR's own
+branch. After a workflow fix lands on `main`, existing PR branches must be updated before they pick
+it up.
+
 ## Reference documents
 
 These live in `docs/` and must be read before writing any Phase 1 issue or touching Phase 1 content:
@@ -129,7 +152,7 @@ These rules apply to all automated agents working on this repository.
 - Write a clear test plan in the PR body
 
 **Issues**
-- `phonix-issue-creator` creates one sub-issue at a time from `EPIC_PHASE1.md`, only after the previous sub-issue is closed
+- `phonix-issue-creator` creates one sub-issue at a time from the **Phase 1 epic, GitHub issue #1**, only after the previous sub-issue is closed. The epic checklist lives on that issue and nowhere else — `EPIC_PHASE1.md` is gitignored, is not in the repo, and the stale copy on some machines must not be used as the source of truth.
 - Every sub-issue must have: context, acceptance criteria, and a definition of done
 - Read the reference documents before writing any Phase 1 issue
 
