@@ -3,7 +3,7 @@ import 'package:just_audio/just_audio.dart';
 import 'audio_service.dart';
 
 class JustAudioService implements AudioService {
-  JustAudioService({required AudioPlayer player}) : _player = player;
+  JustAudioService({required this._player});
 
   final AudioPlayer _player;
 

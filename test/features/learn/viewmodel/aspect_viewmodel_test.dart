@@ -13,9 +13,8 @@ import 'package:phonix/features/learn/viewmodel/aspect_viewmodel.dart';
 class _FakeCurriculumRepository extends CurriculumRepository {
   _FakeCurriculumRepository({
     List<Aspect>? aspects,
-    bool throws = false,
+    this._throws = false,
   })  : _aspects = aspects ?? const [],
-        _throws = throws,
         super(
           remote: RemoteCurriculumService(),
           local: LocalCurriculumService(),

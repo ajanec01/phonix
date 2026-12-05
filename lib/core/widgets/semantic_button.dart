@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A reusable interactive surface that bundles gesture detection, semantics,
 /// and a unified keyboard focus indicator.

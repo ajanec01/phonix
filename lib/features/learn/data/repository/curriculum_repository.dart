@@ -5,10 +5,9 @@ import '../service/remote_curriculum_service.dart';
 
 class CurriculumRepository {
   CurriculumRepository({
-    required RemoteCurriculumService remote,
-    required LocalCurriculumService local,
-  })  : _remote = remote,
-        _local = local;
+    required this._remote,
+    required this._local,
+  });
 
   final RemoteCurriculumService _remote;
   final LocalCurriculumService _local;

@@ -17,9 +17,8 @@ import 'package:phonix/features/learn/viewmodel/learn_viewmodel.dart';
 class _FakeCurriculumRepository extends CurriculumRepository {
   _FakeCurriculumRepository({
     List<Phase>? phases,
-    bool throws = false,
+    this._throws = false,
   })  : _phases = phases ?? const [],
-        _throws = throws,
         super(
           remote: RemoteCurriculumService(),
           local: LocalCurriculumService(),

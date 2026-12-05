@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 abstract final class AppColors {
   // --- Primary (adapted Apple blue — slightly deeper than #007AFF) ---
