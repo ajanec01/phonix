@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PracticeScreen extends StatelessWidget {
   const PracticeScreen({super.key});

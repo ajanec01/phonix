@@ -1,7 +1,7 @@
 import '../service/audio_service.dart';
 
 class AudioRepository {
-  AudioRepository({required AudioService service}) : _service = service;
+  AudioRepository({required this._service});
 
   final AudioService _service;
 
