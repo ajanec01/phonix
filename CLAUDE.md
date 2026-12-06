@@ -169,3 +169,34 @@ These rules apply to all automated agents working on this repository.
 - Hardcode colours (use `AppColors.*`)
 - Import Flutter widgets in a ViewModel
 - Import repositories or services directly in a View
+
+## Audio licensing
+
+All bundled audio is sourced from the Freesound API (`https://freesound.org/apiv2/`), authenticated
+with the `FREESOUND_API_KEY` secret. Pixabay must not be used — it returns HTTP 403 to every
+non-browser client, so no agent can source or verify a clip there.
+
+**Accept CC0 only.** The API's `license` field returns one of exactly three values. Allow
+`"Creative Commons 0"`. Reject `"Attribution NonCommercial"`, `"Attribution"`, and anything else —
+rejecting by default also excludes legacy Sampling+ sounds without having to reason about them.
+
+- `Attribution NonCommercial` is rejected because Phonix may become paid or ad-supported, and NC
+  audio would force re-sourcing and re-testing every activity that used it.
+- `Attribution` is rejected for a product reason, not a legal one: CC-BY requires the credit to
+  reach **end users**, not just the repository, so it implies an in-app credits screen that does not
+  exist yet. If one is ever built, CC-BY becomes available — until then, do not use it.
+
+Search with `filter=license:"Creative Commons 0" avg_rating:[3 TO *]`. Freesound hosts
+user-uploaded content and disclaims responsibility for infringing uploads, so prefer established
+sounds with a real uploader over unrated ones with no provenance.
+
+**Record every bundled clip in `AUDIO_CREDITS.md`** — sound name, Freesound `id`, `username`, sound
+URL, and licence — even though CC0 does not require attribution. It is how we prove provenance
+later. A test must assert that every entry in a sound-paths map has a matching credits row, so the
+two cannot drift apart as Aspects 2–7 land. CC0 still forbids claiming authorship of a sound.
+
+Normalising or trimming a clip is a modification, and modification never removes a licence
+obligation or makes the clip ours.
+
+Freesound's generative-AI uploader preferences and the `gen_ai_preference` API field are irrelevant
+here: Phonix plays sounds in an app and trains no models. Do not filter on that field.
