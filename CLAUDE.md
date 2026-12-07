@@ -169,3 +169,48 @@ These rules apply to all automated agents working on this repository.
 - Hardcode colours (use `AppColors.*`)
 - Import Flutter widgets in a ViewModel
 - Import repositories or services directly in a View
+
+## Audio licensing
+
+All bundled audio is sourced from the Freesound API (`https://freesound.org/apiv2/`), authenticated
+with the `FREESOUND_API_KEY` secret. Pixabay must not be used — it returns HTTP 403 to every
+non-browser client, so no agent can source or verify a clip there.
+
+**Lead with CC0; accept CC-BY where CC0 falls short.** The API's `license` field returns one of
+exactly three values:
+
+| API value | Decision |
+|---|---|
+| `"Creative Commons 0"` | **Preferred** — always search this first |
+| `"Attribution"` | Acceptable fallback, but **only** with a credits entry and in-app attribution |
+| `"Attribution NonCommercial"` | **Rejected** |
+| anything else | **Rejected** — this also excludes legacy Sampling+ without special-casing it |
+
+Search CC0 first for every sound. Only widen to `"Attribution"` when CC0 returns nothing
+recognisably the named sound. Never widen to it for convenience — each CC-BY clip adds a permanent
+attribution obligation, so the CC0 pool is always the cheaper option.
+
+`Attribution NonCommercial` stays rejected because Phonix may become paid or ad-supported, and NC
+audio would force re-sourcing and re-testing every activity that used it.
+
+**CC-BY carries an obligation that `AUDIO_CREDITS.md` alone does not discharge.** Creative Commons
+requires the credit to reach the people the work is distributed to — app users, not just whoever
+reads the repository. So any CC-BY clip must be credited in the app's own credits screen, listing
+the sound name, author, licence and a link. A CC-BY clip must not ship before that screen exists.
+
+Search with `filter=license:"Creative Commons 0" avg_rating:[3 TO *]`, then if needed the same
+query with `license:"Attribution"`. Use two sequential searches rather than one combined filter,
+so the CC0-first preference is structural rather than a matter of result ordering. Freesound hosts
+user-uploaded content and disclaims responsibility for infringing uploads, so prefer established
+sounds with a real uploader over unrated ones with no provenance.
+
+**Record every bundled clip in `AUDIO_CREDITS.md`** — sound name, Freesound `id`, `username`, sound
+URL, and licence — including CC0 ones, which need no attribution. It is how we prove provenance
+later. A test must assert that every entry in a sound-paths map has a matching credits row, so the
+two cannot drift apart as Aspects 2–7 land. CC0 still forbids claiming authorship of a sound.
+
+Normalising or trimming a clip is a modification, and modification never removes a licence
+obligation or makes the clip ours.
+
+Freesound's generative-AI uploader preferences and the `gen_ai_preference` API field are irrelevant
+here: Phonix plays sounds in an app and trains no models. Do not filter on that field.
