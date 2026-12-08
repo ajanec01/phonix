@@ -1,0 +1,116 @@
+/// Shared helpers for the `AUDIO_CREDITS.md` tests.
+///
+/// Each aspect's test file reasons only about its own sound map, so the
+/// parsing of the credits table — and the set of licences `CLAUDE.md` accepts
+/// — lives here rather than in any one aspect's test. `audio_credits_test.dart`
+/// holds the cross-aspect assertions that need every bundled map at once.
+library;
+
+import 'dart:io';
+
+import 'package:phonix/features/learn/data/repository/aspect1_sounds.dart';
+import 'package:phonix/features/learn/data/repository/aspect2_sounds.dart';
+
+/// Licence values accepted by `CLAUDE.md` → Audio licensing. Anything else —
+/// including `Attribution NonCommercial` — is a hard fail.
+const Set<String> acceptedLicences = {'Creative Commons 0', 'Attribution'};
+
+/// Every bundled sound map, keyed by the aspect that owns it.
+///
+/// Aspects 3–7 add their map here as they land, which is what keeps the
+/// cross-aspect drift guard in `audio_credits_test.dart` complete.
+const Map<String, Map<String, String>> bundledSoundPathsByAspect = {
+  'aspect1': aspect1SoundPaths,
+  'aspect2': aspect2SoundPaths,
+};
+
+/// One parsed row of the `AUDIO_CREDITS.md` table.
+class CreditsRow {
+  const CreditsRow({
+    required this.key,
+    required this.soundName,
+    required this.freesoundId,
+    required this.author,
+    required this.url,
+    required this.licence,
+    required this.earChecked,
+  });
+
+  final String key;
+  final String soundName;
+  final String freesoundId;
+  final String author;
+  final String url;
+  final String licence;
+
+  /// `pending`, or the `YYYY-MM-DD` date a person listened to the clip.
+  final String earChecked;
+}
+
+/// Parses the pipe-delimited credits table out of `AUDIO_CREDITS.md`.
+///
+/// Only rows whose first cell is a backticked key are treated as credits
+/// rows, so prose and header/separator lines are ignored.
+List<CreditsRow> parseCreditsRows(String markdown) {
+  final rows = <CreditsRow>[];
+  for (final line in markdown.split('\n')) {
+    final trimmed = line.trim();
+    if (!trimmed.startsWith('|')) continue;
+    // The outer pipes produce a leading and a trailing empty cell, so a
+    // seven-column row splits into nine parts.
+    final parts = trimmed.split('|').map((c) => c.trim()).toList();
+    if (parts.length != 9) continue;
+    final key = parts[1];
+    if (!key.startsWith('`') || !key.endsWith('`') || key.length < 3) continue;
+    rows.add(
+      CreditsRow(
+        key: key.substring(1, key.length - 1),
+        soundName: parts[2],
+        freesoundId: parts[3],
+        author: parts[4],
+        url: parts[5],
+        licence: parts[6],
+        earChecked: parts[7],
+      ),
+    );
+  }
+  return rows;
+}
+
+/// Reads and parses every credits row in `AUDIO_CREDITS.md`.
+///
+/// Throws if the file is missing, so a test that depends on it fails loudly
+/// rather than passing against an empty row list.
+List<CreditsRow> readCreditsRows() {
+  final file = File('AUDIO_CREDITS.md');
+  if (!file.existsSync()) {
+    throw StateError('AUDIO_CREDITS.md must exist at the repository root');
+  }
+  return parseCreditsRows(file.readAsStringSync());
+}
+
+/// The credits rows belonging to one aspect's sound map.
+///
+/// Scoping by key is what lets each aspect's test file assert row counts and
+/// coverage without breaking when another aspect adds rows to the same file.
+List<CreditsRow> rowsForPaths(
+  List<CreditsRow> rows,
+  Map<String, String> soundPaths,
+) =>
+    rows.where((r) => soundPaths.containsKey(r.key)).toList();
+
+/// Returns the `lib/` files under a `view/` or `viewmodel/` directory that
+/// import [fileName], which the layering rules in `CLAUDE.md` forbid.
+List<String> viewLayerImportersOf(String fileName) {
+  final offenders = <String>[];
+  for (final entity in Directory('lib').listSync(recursive: true)) {
+    if (entity is! File || !entity.path.endsWith('.dart')) continue;
+    final isViewOrViewModel =
+        entity.path.contains('/view/') || entity.path.contains('/viewmodel/');
+    if (!isViewOrViewModel) continue;
+    if (entity.readAsStringSync().contains(fileName)) {
+      offenders.add(entity.path);
+    }
+  }
+  return offenders;
+}
