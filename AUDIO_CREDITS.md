@@ -1,0 +1,62 @@
+# Audio credits
+
+Provenance for every audio clip bundled in Phonix. Required by
+`CLAUDE.md` → Audio licensing: **every** bundled clip is recorded here,
+including Creative Commons 0 ones, which need no attribution but are listed
+anyway so provenance is provable rather than assumed.
+
+All clips are sourced from the [Freesound API](https://freesound.org/apiv2/).
+The accepted licences are `Creative Commons 0` and `Attribution`;
+`Attribution NonCommercial` and anything else are rejected.
+`test/features/learn/data/repository/aspect1_sounds_test.dart` asserts that every
+bundled sound has a row here and that every row's licence is an accepted one, so
+the bundle and this file cannot drift apart as Aspects 2–7 land.
+
+## How these clips were modified
+
+Each clip was trimmed to a 2–5 second excerpt, downmixed to mono, peak-limited,
+normalised to −16 LUFS (true peak ≤ −1.5 dBFS) and encoded as a 128 kbps MP3.
+Per `CLAUDE.md` → Audio licensing, **modification does not remove a licence
+obligation or make a clip ours.** Creative Commons 0 still forbids claiming
+authorship of a sound, so the authors below are credited as the creators of the
+recordings these excerpts come from.
+
+Each MP3 also carries its author, licence, Freesound id and sound URL in its own
+ID3 tags, so a file separated from this table can still be traced back.
+
+## Phase 1 — Aspect 1: environmental sounds
+
+| Key | Sound | Freesound ID | Author | Sound URL | Licence |
+|---|---|---|---|---|---|
+| `rain` | Recorded_Rain_2.mp3 | 456419 | JDEzekude | https://freesound.org/people/JDEzekude/sounds/456419/ | Creative Commons 0 |
+| `traffic` | Autobahn Bridge | 861359 | qubodup | https://freesound.org/people/qubodup/sounds/861359/ | Creative Commons 0 |
+| `birds` | Birds chirping in spring season | 532192 | mcmikai | https://freesound.org/people/mcmikai/sounds/532192/ | Creative Commons 0 |
+| `bell` | Old Church Bell (no noise) | 633208 | igroglaz | https://freesound.org/people/igroglaz/sounds/633208/ | Creative Commons 0 |
+| `dog` | Dog - Bark 1 | 737885 | Vrymaa | https://freesound.org/people/Vrymaa/sounds/737885/ | Creative Commons 0 |
+
+## Phase 1 — Aspect 1: farmyard animals
+
+Used by the Letters and Sounds "Describe and find it" activity.
+
+| Key | Sound | Freesound ID | Author | Sound URL | Licence |
+|---|---|---|---|---|---|
+| `cow` | Moo 1 - Moo Moo the Cow | 700378 | manofham | https://freesound.org/people/manofham/sounds/700378/ | Creative Commons 0 |
+| `cat` | Animal - Cat Meow | 756236 | Vrymaa | https://freesound.org/people/Vrymaa/sounds/756236/ | Creative Commons 0 |
+| `duck` | Duck Quack | 365133 | gibarroule | https://freesound.org/people/gibarroule/sounds/365133/ | Creative Commons 0 |
+| `horse` | horse.mp3 | 59569 | 3bagbrew | https://freesound.org/people/3bagbrew/sounds/59569/ | Creative Commons 0 |
+| `sheep` | Ewe Shetland Sheep Baa | 692900 | satoristudios3 | https://freesound.org/people/satoristudios3/sounds/692900/ | Creative Commons 0 |
+| `pig` | Angry Pig Oinking | 352698 | Jofae | https://freesound.org/people/Jofae/sounds/352698/ | Creative Commons 0 |
+| `hen` | Chicken clucking | 456803 | Breviceps | https://freesound.org/people/Breviceps/sounds/456803/ | Creative Commons 0 |
+| `goat` | Single Goat Bleating 2x | 581240 | Kinoton | https://freesound.org/people/Kinoton/sounds/581240/ | Creative Commons 0 |
+
+## Clips requiring in-app attribution (CC-BY)
+
+Every clip currently bundled is Creative Commons 0, so **no in-app attribution
+is outstanding** and the in-app credits screen is not yet a blocker for shipping
+Aspect 1 audio.
+
+Any future `Attribution` clip must be listed in this section *and* credited on
+the app's own credits screen — listing sound name, author, licence and link —
+before it ships. `AUDIO_CREDITS.md` alone does not discharge a CC-BY
+obligation, because Creative Commons requires the credit to reach app users,
+not just whoever reads this repository.
