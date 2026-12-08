@@ -176,15 +176,28 @@ All bundled audio is sourced from the Freesound API (`https://freesound.org/apiv
 with the `FREESOUND_API_KEY` secret. Pixabay must not be used — it returns HTTP 403 to every
 non-browser client, so no agent can source or verify a clip there.
 
-**Lead with CC0; accept CC-BY where CC0 falls short.** The API's `license` field returns one of
-exactly three values:
+**Lead with CC0; accept CC-BY where CC0 falls short.** The licence has two spellings, and they are
+not interchangeable:
 
-| API value | Decision |
-|---|---|
-| `"Creative Commons 0"` | **Preferred** — always search this first |
-| `"Attribution"` | Acceptable fallback, but **only** with a credits entry and in-app attribution |
-| `"Attribution NonCommercial"` | **Rejected** |
-| anything else | **Rejected** — this also excludes legacy Sampling+ without special-casing it |
+- **Search filter value** — the bare name used in `filter=license:"..."` (e.g. `"Creative Commons 0"`).
+- **API response value** — what the `license` field of `/search/text/` and `/sounds/<id>/` actually
+  returns: the canonical Creative Commons **URL**, not the bare name.
+
+Check a clip's licence against the response URL, never the filter name:
+
+| Filter value | API `license` response | Decision |
+|---|---|---|
+| `"Creative Commons 0"` | `http://creativecommons.org/publicdomain/zero/1.0/` | **Preferred** — always search this first |
+| `"Attribution"` | `creativecommons.org/licenses/by/4.0/` or `creativecommons.org/licenses/by/3.0/` | Acceptable fallback, but **only** with a credits entry and in-app attribution |
+| `"Attribution NonCommercial"` | `creativecommons.org/licenses/by-nc/…` | **Rejected** |
+| — | any other URL | **Rejected** — this also excludes legacy Sampling+ without special-casing it |
+
+The CC0 URL is verified from a real API response (it is embedded in the bundled Aspect 1 MP3 tags).
+The Attribution URLs are taken from Freesound's sound pages, which link to `https://`. So compare
+with the scheme (`http://` / `https://`) stripped, and nothing else loosened: an exact match on host
+and path against the URLs in this table. Any other URL, including an unknown CC version, is a hard
+failure — report it rather than extending the list yourself. `AUDIO_CREDITS.md` records the readable
+name (`Creative Commons 0` / `Attribution`) that this table maps each URL to.
 
 Search CC0 first for every sound. Only widen to `"Attribution"` when CC0 returns nothing
 recognisably the named sound. Never widen to it for convenience — each CC-BY clip adds a permanent
@@ -205,9 +218,18 @@ user-uploaded content and disclaims responsibility for infringing uploads, so pr
 sounds with a real uploader over unrated ones with no provenance.
 
 **Record every bundled clip in `AUDIO_CREDITS.md`** — sound name, Freesound `id`, `username`, sound
-URL, and licence — including CC0 ones, which need no attribution. It is how we prove provenance
-later. A test must assert that every entry in a sound-paths map has a matching credits row, so the
-two cannot drift apart as Aspects 2–7 land. CC0 still forbids claiming authorship of a sound.
+URL, licence and ear-check status — including CC0 ones, which need no attribution. It is how we
+prove provenance later. A test must assert that every entry in a sound-paths map has a matching
+credits row, so the two cannot drift apart as Aspects 2–7 land. CC0 still forbids claiming
+authorship of a sound.
+
+**"Recognisably the named sound" is a human gate. Agents cannot discharge it.** An agent cannot
+listen to audio. It must still run the structural checks: the Freesound name, description and tags;
+uploader rating counts; and an energy-envelope check that the clip has the expected shape and is not
+silent, looped or synthetic. But it must never claim the clip is recognisable. New rows go into
+`AUDIO_CREDITS.md` with ear-check `pending`, and the PR body lists every clip as "pending human
+ear-check". Before a clip ships, a person listens to it and replaces `pending` with the date
+(`YYYY-MM-DD`). A clip that fails the listen is re-sourced, not kept.
 
 Normalising or trimming a clip is a modification, and modification never removes a licence
 obligation or makes the clip ours.

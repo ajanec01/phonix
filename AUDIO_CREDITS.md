@@ -12,6 +12,13 @@ The accepted licences are `Creative Commons 0` and `Attribution`;
 bundled sound has a row here and that every row's licence is an accepted one, so
 the bundle and this file cannot drift apart as Aspects 2–7 land.
 
+## Ear-check
+
+An agent cannot listen to audio, so "recognisably the named sound" is a human
+gate (`CLAUDE.md` → Audio licensing). Every row starts as `pending`. Before a
+clip ships, a person listens to it and replaces `pending` with the date
+(`YYYY-MM-DD`). A clip that fails the listen is re-sourced, not kept.
+
 ## How these clips were modified
 
 Each clip was trimmed to a 2–5 second excerpt, downmixed to mono, peak-limited,
@@ -26,28 +33,28 @@ ID3 tags, so a file separated from this table can still be traced back.
 
 ## Phase 1 — Aspect 1: environmental sounds
 
-| Key | Sound | Freesound ID | Author | Sound URL | Licence |
-|---|---|---|---|---|---|
-| `rain` | Recorded_Rain_2.mp3 | 456419 | JDEzekude | https://freesound.org/people/JDEzekude/sounds/456419/ | Creative Commons 0 |
-| `traffic` | Autobahn Bridge | 861359 | qubodup | https://freesound.org/people/qubodup/sounds/861359/ | Creative Commons 0 |
-| `birds` | Birds chirping in spring season | 532192 | mcmikai | https://freesound.org/people/mcmikai/sounds/532192/ | Creative Commons 0 |
-| `bell` | Old Church Bell (no noise) | 633208 | igroglaz | https://freesound.org/people/igroglaz/sounds/633208/ | Creative Commons 0 |
-| `dog` | Dog - Bark 1 | 737885 | Vrymaa | https://freesound.org/people/Vrymaa/sounds/737885/ | Creative Commons 0 |
+| Key | Sound | Freesound ID | Author | Sound URL | Licence | Ear-checked |
+|---|---|---|---|---|---|---|
+| `rain` | Recorded_Rain_2.mp3 | 456419 | JDEzekude | https://freesound.org/people/JDEzekude/sounds/456419/ | Creative Commons 0 | pending |
+| `traffic` | Autobahn Bridge | 861359 | qubodup | https://freesound.org/people/qubodup/sounds/861359/ | Creative Commons 0 | pending |
+| `birds` | Birds chirping in spring season | 532192 | mcmikai | https://freesound.org/people/mcmikai/sounds/532192/ | Creative Commons 0 | pending |
+| `bell` | Old Church Bell (no noise) | 633208 | igroglaz | https://freesound.org/people/igroglaz/sounds/633208/ | Creative Commons 0 | pending |
+| `dog` | Dog - Bark 1 | 737885 | Vrymaa | https://freesound.org/people/Vrymaa/sounds/737885/ | Creative Commons 0 | pending |
 
 ## Phase 1 — Aspect 1: farmyard animals
 
 Used by the Letters and Sounds "Describe and find it" activity.
 
-| Key | Sound | Freesound ID | Author | Sound URL | Licence |
-|---|---|---|---|---|---|
-| `cow` | Moo 1 - Moo Moo the Cow | 700378 | manofham | https://freesound.org/people/manofham/sounds/700378/ | Creative Commons 0 |
-| `cat` | Animal - Cat Meow | 756236 | Vrymaa | https://freesound.org/people/Vrymaa/sounds/756236/ | Creative Commons 0 |
-| `duck` | Duck Quack | 365133 | gibarroule | https://freesound.org/people/gibarroule/sounds/365133/ | Creative Commons 0 |
-| `horse` | horse.mp3 | 59569 | 3bagbrew | https://freesound.org/people/3bagbrew/sounds/59569/ | Creative Commons 0 |
-| `sheep` | Ewe Shetland Sheep Baa | 692900 | satoristudios3 | https://freesound.org/people/satoristudios3/sounds/692900/ | Creative Commons 0 |
-| `pig` | Angry Pig Oinking | 352698 | Jofae | https://freesound.org/people/Jofae/sounds/352698/ | Creative Commons 0 |
-| `hen` | Chicken clucking | 456803 | Breviceps | https://freesound.org/people/Breviceps/sounds/456803/ | Creative Commons 0 |
-| `goat` | Single Goat Bleating 2x | 581240 | Kinoton | https://freesound.org/people/Kinoton/sounds/581240/ | Creative Commons 0 |
+| Key | Sound | Freesound ID | Author | Sound URL | Licence | Ear-checked |
+|---|---|---|---|---|---|---|
+| `cow` | Moo 1 - Moo Moo the Cow | 700378 | manofham | https://freesound.org/people/manofham/sounds/700378/ | Creative Commons 0 | pending |
+| `cat` | Animal - Cat Meow | 756236 | Vrymaa | https://freesound.org/people/Vrymaa/sounds/756236/ | Creative Commons 0 | pending |
+| `duck` | Duck Quack | 365133 | gibarroule | https://freesound.org/people/gibarroule/sounds/365133/ | Creative Commons 0 | pending |
+| `horse` | horse.mp3 | 59569 | 3bagbrew | https://freesound.org/people/3bagbrew/sounds/59569/ | Creative Commons 0 | pending |
+| `sheep` | Ewe Shetland Sheep Baa | 692900 | satoristudios3 | https://freesound.org/people/satoristudios3/sounds/692900/ | Creative Commons 0 | pending |
+| `pig` | Angry Pig Oinking | 352698 | Jofae | https://freesound.org/people/Jofae/sounds/352698/ | Creative Commons 0 | pending |
+| `hen` | Chicken clucking | 456803 | Breviceps | https://freesound.org/people/Breviceps/sounds/456803/ | Creative Commons 0 | pending |
+| `goat` | Single Goat Bleating 2x | 581240 | Kinoton | https://freesound.org/people/Kinoton/sounds/581240/ | Creative Commons 0 | pending |
 
 ## Clips requiring in-app attribution (CC-BY)
 

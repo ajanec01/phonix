@@ -20,6 +20,7 @@ class CreditsRow {
     required this.author,
     required this.url,
     required this.licence,
+    required this.earChecked,
   });
 
   final String key;
@@ -28,6 +29,9 @@ class CreditsRow {
   final String author;
   final String url;
   final String licence;
+
+  /// `pending`, or the `YYYY-MM-DD` date a person listened to the clip.
+  final String earChecked;
 }
 
 /// Parses the pipe-delimited credits table out of `AUDIO_CREDITS.md`.
@@ -40,9 +44,9 @@ List<CreditsRow> parseCreditsRows(String markdown) {
     final trimmed = line.trim();
     if (!trimmed.startsWith('|')) continue;
     // The outer pipes produce a leading and a trailing empty cell, so a
-    // six-column row splits into eight parts.
+    // seven-column row splits into nine parts.
     final parts = trimmed.split('|').map((c) => c.trim()).toList();
-    if (parts.length != 8) continue;
+    if (parts.length != 9) continue;
     final key = parts[1];
     if (!key.startsWith('`') || !key.endsWith('`') || key.length < 3) continue;
     rows.add(
@@ -53,6 +57,7 @@ List<CreditsRow> parseCreditsRows(String markdown) {
         author: parts[4],
         url: parts[5],
         licence: parts[6],
+        earChecked: parts[7],
       ),
     );
   }
@@ -147,6 +152,20 @@ void main() {
       }
     });
 
+    test('every row records ear-check status as pending or a valid date', () {
+      final date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+      for (final row in rows) {
+        if (row.earChecked == 'pending') continue;
+        expect(
+          date.hasMatch(row.earChecked) &&
+              DateTime.tryParse(row.earChecked) != null,
+          isTrue,
+          reason: '${row.key}: ear-check must be "pending" or YYYY-MM-DD, '
+              'got "${row.earChecked}"',
+        );
+      }
+    });
+
     test('every row records full provenance', () {
       for (final row in rows) {
         expect(row.soundName, isNotEmpty, reason: '${row.key}: sound name');
@@ -177,9 +196,9 @@ void main() {
 
 Some prose about licensing.
 
-| Key | Sound | Freesound ID | Author | Sound URL | Licence |
-|---|---|---|---|---|---|
-| `rain` | Rain Loop 1 | 584945 | richwise | https://freesound.org/x/584945/ | Creative Commons 0 |
+| Key | Sound | Freesound ID | Author | Sound URL | Licence | Ear-checked |
+|---|---|---|---|---|---|---|
+| `rain` | Rain Loop 1 | 584945 | richwise | https://freesound.org/x/584945/ | Creative Commons 0 | 2026-12-08 |
 
 More prose.
 ''';
@@ -190,10 +209,12 @@ More prose.
       expect(rows.single.freesoundId, '584945');
       expect(rows.single.author, 'richwise');
       expect(rows.single.licence, 'Creative Commons 0');
+      expect(rows.single.earChecked, '2026-12-08');
     });
 
     test('ignores a table row whose key is not backticked', () {
-      const markdown = '| rain | Rain | 1 | a | https://freesound.org/1/ | CC0 |';
+      const markdown =
+          '| rain | Rain | 1 | a | https://freesound.org/1/ | CC0 | pending |';
       expect(parseCreditsRows(markdown), isEmpty);
     });
 
