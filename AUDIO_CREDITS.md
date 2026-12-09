@@ -8,9 +8,10 @@ anyway so provenance is provable rather than assumed.
 All clips are sourced from the [Freesound API](https://freesound.org/apiv2/).
 The accepted licences are `Creative Commons 0` and `Attribution`;
 `Attribution NonCommercial` and anything else are rejected.
-`test/features/learn/data/repository/aspect1_sounds_test.dart` asserts that every
-bundled sound has a row here and that every row's licence is an accepted one, so
-the bundle and this file cannot drift apart as Aspects 2–7 land.
+The tests under `test/features/learn/data/repository/` assert that every bundled
+sound has a row here, that every row's licence is an accepted one, and that no
+row here is credited to a sound that is not bundled, so the bundle and this file
+cannot drift apart as Aspects 3–7 land.
 
 ## Ear-check
 
@@ -56,11 +57,24 @@ Used by the Letters and Sounds "Describe and find it" activity.
 | `hen` | Chicken clucking | 456803 | Breviceps | https://freesound.org/people/Breviceps/sounds/456803/ | Creative Commons 0 | pending |
 | `goat` | Single Goat Bleating 2x | 581240 | Kinoton | https://freesound.org/people/Kinoton/sounds/581240/ | Creative Commons 0 | pending |
 
+## Phase 1 — Aspect 2: instrumental sounds
+
+Used by the Letters and Sounds Aspect 2 "instrument identification" activity.
+Every clip is one instrument played on its own.
+
+| Key | Sound | Freesound ID | Author | Sound URL | Licence | Ear-checked |
+|---|---|---|---|---|---|---|
+| `drum` | Drum Fill 1 (toms, snare, kick, crash, hihats) .wav | 478554 | RutgerMuller | https://freesound.org/people/RutgerMuller/sounds/478554/ | Creative Commons 0 | pending |
+| `trumpet` | Clean and Pompous Fanfare Trumpet.mp3 | 413203 | joepayne | https://freesound.org/people/joepayne/sounds/413203/ | Creative Commons 0 | pending |
+| `violin` | violin carnatic phrase Am.wav | 429671 | violinsimma | https://freesound.org/people/violinsimma/sounds/429671/ | Creative Commons 0 | pending |
+| `piano` | Upright Piano Remeau up close XY - C4 | 794435 | Sadiquecat | https://freesound.org/people/Sadiquecat/sounds/794435/ | Creative Commons 0 | pending |
+| `shaker` | Shaker1.wav | 51314 | marvman | https://freesound.org/people/marvman/sounds/51314/ | Creative Commons 0 | pending |
+
 ## Clips requiring in-app attribution (CC-BY)
 
-Every clip currently bundled is Creative Commons 0, so **no in-app attribution
-is outstanding** and the in-app credits screen is not yet a blocker for shipping
-Aspect 1 audio.
+Every clip currently bundled — Aspect 1 and Aspect 2 alike — is Creative
+Commons 0, so **no in-app attribution is outstanding** and the in-app credits
+screen is not yet a blocker for shipping Aspect 1 or Aspect 2 audio.
 
 Any future `Attribution` clip must be listed in this section *and* credited on
 the app's own credits screen — listing sound name, author, licence and link —
