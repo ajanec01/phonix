@@ -45,13 +45,18 @@ Epic: #[epic issue number]
 ## What this does
 [2–3 sentences]
 
+## Needs your attention
+- [Up to 3 one-line bullets: anything the user must decide, verify by hand, or know before merging — or "None"]
+
 ## How to test
 - [ ] [Step to verify criterion 1]
 - [ ] [Step to verify criterion 2]
 
 ## Coverage
-[Paste the coverage summary for touched files]
+[One line, e.g. "100% on 3 touched files; 222 tests passing"]
 ```
+
+**Body ≤ 200 words** (check with `wc -w`). No restated issue text, no design narrative, no per-file changelog, no pasted coverage tables. If something needs a longer explanation (a per-clip licence list, a rejected-candidate log), post it as a separate PR comment and name it in one line under "Needs your attention". Put that section near the top so it is never buried.
 
 - Add label `in-progress` to the issue.
 - Open the PR as a **draft**: `gh pr create --draft ...`
@@ -100,7 +105,7 @@ Epic: #[epic issue number]
 4. Fix every concern the reviewer raised.
 5. Run `flutter analyze` and `flutter test --coverage` — both must pass.
 6. Push the fixes to the same branch.
-7. Post a comment addressed to the reviewer explaining what was changed, point by point. Do not tag the user.
+7. Post a comment addressed to the reviewer saying what changed, one line per concern (≤ 150 words). Do not tag the user. If the PR body is now out of date, rewrite it to the current state, keeping it within the limit.
 8. Remove `agent:pr-revision`.
 9. Add `needs-peer-review` — this triggers the reviewer immediately via GitHub Actions.
 

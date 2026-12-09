@@ -150,10 +150,12 @@ These rules apply to all automated agents working on this repository.
 - Every PR must link its sub-issue and the Phase 1 epic in the body
 - Open PRs as drafts; only the `phonix-pr-reviewer` routine marks them ready for review
 - Write a clear test plan in the PR body
+- Keep the PR body ≤ 200 words, using the template in `.claude/routines/implementer.md`. Put anything the user must decide or check by hand in its "Needs your attention" section
 
 **Issues**
 - `phonix-issue-creator` creates one sub-issue at a time from the **Phase 1 epic, GitHub issue #1**, only after the previous sub-issue is closed. The epic checklist lives on that issue and nowhere else — `EPIC_PHASE1.md` is gitignored, is not in the repo, and the stale copy on some machines must not be used as the source of truth.
 - Every sub-issue must have: context, acceptance criteria, and a definition of done
+- Keep the issue body ≤ 350 words and limited to the current spec: no revision history, no restated `CLAUDE.md` rules. History goes in comments (see `.claude/routines/issue-creator.md` → Length limits)
 - Read the reference documents before writing any Phase 1 issue
 
 **Colour palette tasks**
