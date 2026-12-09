@@ -22,11 +22,12 @@ Work through every item. Do not skip any.
 4. **No conflicts** — does this issue conflict with anything already merged or any other open issue?
 5. **Architecture** — does the described work follow the MVVM rules in `CLAUDE.md`? Flag if a proposed approach would violate layer boundaries.
 6. **Tests** — does the issue require tests to be written? If yes, are they listed in the acceptance criteria?
-7. **Format** — does the issue body follow the required format exactly (Context, Acceptance criteria, Definition of done, References)?
+7. **Format** — does the issue body follow the required format exactly (Context, Acceptance criteria, optional Constraints, Definition of done, References)?
+8. **Length** — does the body meet the Length limits in `.claude/routines/issue-creator.md`: ≤ 350 words (`gh issue view <n> --json body -q .body | wc -w`), at most 8 acceptance criteria, no revision history, and no restated `CLAUDE.md` rules? Over the limit is a concern like any other: name the sections to cut.
 
 ## If concerns are found
 
-1. Post a comment addressed to the issue-creator listing every concern as a numbered list. Be specific — reference the exact criterion or line that needs changing.
+1. Post a comment addressed to the issue-creator listing every concern as a numbered list, one or two lines each. Be specific — reference the exact criterion or line that needs changing.
 2. Remove `needs-validation`.
 3. Add `agent:issue-revision` — this triggers the issue-creator immediately via GitHub Actions.
 4. Do not add `needs-approval`. The user does not see this issue until agents have agreed.

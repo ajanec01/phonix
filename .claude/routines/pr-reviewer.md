@@ -53,17 +53,18 @@ Work through every item. Do not skip any.
 **PR hygiene**
 - [ ] PR links the issue and the epic
 - [ ] PR has a test plan the user can follow to verify the work
+- [ ] PR body follows the template in `.claude/routines/implementer.md`: ≤ 200 words (`gh pr view <n> --json body -q .body | wc -w`), with a "Needs your attention" section that lists anything the user must decide or check by hand
 
 ## If concerns are found
 
-1. Post a comment listing every concern as a numbered list, with file and line reference where possible.
+1. Post a comment listing every concern as a numbered list, one or two lines each, with file and line reference where possible.
 2. Remove `needs-peer-review`.
 3. Add `agent:pr-revision` — this triggers the implementer immediately via GitHub Actions.
 4. Do not convert the PR from draft or add `ready-for-review`. The user does not see this PR until agents have agreed.
 
 ## If the PR passes all checks
 
-1. Post a comment: "Peer review passed." followed by a brief summary of what was verified.
+1. Post a comment: "Peer review passed." followed by at most 5 bullets on what was verified.
 2. Convert the PR from draft to ready for review: `gh pr ready <pr-number>`
 3. Remove `needs-peer-review`.
 4. Add `ready-for-review` — this is the first label the user will act on.
