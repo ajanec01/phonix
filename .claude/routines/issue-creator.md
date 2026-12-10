@@ -28,10 +28,11 @@ You are the issue-creator agent for the Phonix Flutter app repository.
 
 1. Read the issue and all comments: `gh issue view <issue-number> --comments`.
 2. Find the validator's comment listing their concerns.
-3. Rewrite the issue body so it addresses every concern — acceptance criteria, scope, spec alignment, or whatever the validator flagged. The body is the **current spec only**: replace superseded text, never append history (see Length limits).
-4. Post a reply comment saying what changed, one line per concern (≤ 150 words). Do not tag the user.
-5. Remove `agent:issue-revision`.
-6. Add `needs-validation` — this triggers the validator immediately via GitHub Actions.
+3. **Stop if a concern can only be fixed by splitting the epic item.** A coverage-gap concern (validator item 4) has no fix available here: widening a sibling past 400 lines is banned by validator item 1, a 4th sibling by Mode A step 5, and the epic body is the user's to edit. So do not rewrite the body and do not re-add `needs-validation` — an unchanged issue would draw the same concern and dead-end at the round limit. Instead: post the split proposal on the epic as in Mode A step 5 (one unchecked item per batch, remainder included), or link it if a sibling has already posted it; comment on this issue naming the concern and linking that proposal; remove `agent:issue-revision`; add `agent:escalated`; exit.
+4. Rewrite the issue body so it addresses every concern — acceptance criteria, scope, spec alignment, or whatever the validator flagged. The body is the **current spec only**: replace superseded text, never append history (see Length limits).
+5. Post a reply comment saying what changed, one line per concern (≤ 150 words). Do not tag the user.
+6. Remove `agent:issue-revision`.
+7. Add `needs-validation` — this triggers the validator immediately via GitHub Actions.
 
 ---
 

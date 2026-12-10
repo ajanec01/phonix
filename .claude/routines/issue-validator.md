@@ -10,6 +10,7 @@ An issue is labeled `needs-validation` — review it against the checklist below
 
 - Read `CLAUDE.md` for architecture rules and conventions.
 - Read the issue body: `gh issue view <issue-number> --comments`.
+- Read the epic, issue #1: `gh issue view 1 --comments`. If its checklist item for this issue names sibling sub-issues, read those too — item 4 judges their combined coverage, so it must not be done from memory.
 - If the issue touches Phase 1 content, read the relevant section of `docs/Letters_and_Sounds_-_DFES-00281-2007.pdf` and `docs/phonics-app-information-architecture.html`.
 
 ## Review checklist
@@ -19,7 +20,7 @@ Work through every item. Do not skip any.
 1. **Scope** — is this right-sized for one PR? If it would touch more than ~400 lines or more than 3 unrelated areas, flag it as too large.
 2. **Acceptance criteria** — are all criteria specific and testable by a reviewer? Vague criteria like "works correctly" must be rewritten.
 3. **Spec alignment** — if the issue touches Phase 1 content, verify it matches the reference documents.
-4. **No conflicts** — does this issue conflict with anything already merged or any other open issue? Sibling sub-issues decomposed from the same epic item may be open together (`CLAUDE.md` → Agent rules → Issues); that is not a conflict. Do check that together they cover the whole epic item, or that the epic has been split so the remainder is its own unchecked item.
+4. **No conflicts** — does this issue conflict with anything already merged or any other open issue? Sibling sub-issues decomposed from the same epic item may be open together (`CLAUDE.md` → Agent rules → Issues); that is not a conflict. Do check that together they cover the whole epic item, or that the epic has been split so the remainder is its own unchecked item. If they do not, say so as a coverage gap and quote the uncovered part of the epic item: splitting the epic is the user's call, so the issue-creator answers that concern by proposing the split and escalating (`.claude/routines/issue-creator.md` → Mode B step 3), not by rewriting the body.
 5. **Architecture** — does the described work follow the MVVM rules in `CLAUDE.md`? Flag if a proposed approach would violate layer boundaries.
 6. **Tests** — does the issue require tests to be written? If yes, are they listed in the acceptance criteria?
 7. **Format** — does the issue body follow the required format exactly (Context, Acceptance criteria, optional Constraints, Definition of done, References)?
