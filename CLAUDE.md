@@ -153,7 +153,7 @@ These rules apply to all automated agents working on this repository.
 - Keep the PR body ≤ 200 words, using the template in `.claude/routines/implementer.md`. Put anything the user must decide or check by hand in its "Needs your attention" section
 
 **Issues**
-- `phonix-issue-creator` creates one sub-issue at a time from the **Phase 1 epic, GitHub issue #1**, only after the previous sub-issue is closed. The epic checklist lives on that issue and nowhere else — `EPIC_PHASE1.md` is gitignored, is not in the repo, and the stale copy on some machines must not be used as the source of truth.
+- `phonix-issue-creator` creates one sub-issue at a time from the **Phase 1 epic, GitHub issue #1**, only after the previous sub-issue is closed. Exception: when one epic item is decomposed (`.claude/routines/issue-creator.md` → Mode A step 5), its 2–3 sub-issues are created together and may be open at the same time; the next epic item waits until all of them are closed. The epic checklist lives on that issue and nowhere else — `EPIC_PHASE1.md` is gitignored, is not in the repo, and the stale copy on some machines must not be used as the source of truth.
 - Every sub-issue must have: context, acceptance criteria, and a definition of done
 - Keep the issue body ≤ 350 words and limited to the current spec: no revision history, no restated `CLAUDE.md` rules. History goes in comments (see `.claude/routines/issue-creator.md` → Length limits)
 - Read the reference documents before writing any Phase 1 issue

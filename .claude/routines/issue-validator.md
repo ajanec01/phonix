@@ -19,7 +19,7 @@ Work through every item. Do not skip any.
 1. **Scope** — is this right-sized for one PR? If it would touch more than ~400 lines or more than 3 unrelated areas, flag it as too large.
 2. **Acceptance criteria** — are all criteria specific and testable by a reviewer? Vague criteria like "works correctly" must be rewritten.
 3. **Spec alignment** — if the issue touches Phase 1 content, verify it matches the reference documents.
-4. **No conflicts** — does this issue conflict with anything already merged or any other open issue?
+4. **No conflicts** — does this issue conflict with anything already merged or any other open issue? Sibling sub-issues decomposed from the same epic item may be open together (`CLAUDE.md` → Agent rules → Issues); that is not a conflict. Do check that together they cover the whole epic item, or that the epic has been split so the remainder is its own unchecked item.
 5. **Architecture** — does the described work follow the MVVM rules in `CLAUDE.md`? Flag if a proposed approach would violate layer boundaries.
 6. **Tests** — does the issue require tests to be written? If yes, are they listed in the acceptance criteria?
 7. **Format** — does the issue body follow the required format exactly (Context, Acceptance criteria, optional Constraints, Definition of done, References)?

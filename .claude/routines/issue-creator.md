@@ -16,7 +16,7 @@ You are the issue-creator agent for the Phonix Flutter app repository.
 2. Read the epic: `gh issue view <issue-number>`.
 3. Find the first unchecked checklist item (`- [ ]`).
 4. If every item is checked, post "All items complete. Phase 1 is done!" then remove `next` and exit.
-5. **Decompose if needed.** If implementing the item would require more than ~400 lines of code (including tests), changes across more than 3 unrelated architectural layers, or a strict ordering of smaller tasks — break it into 2–3 focused sub-issues, each under 400 lines. Create them in dependency order and link them with comments ("Depends on #PREV, unblocks #NEXT").
+5. **Decompose if needed.** If implementing the item would require more than ~400 lines of code (including tests), changes across more than 3 unrelated architectural layers, or a strict ordering of smaller tasks — break it into 2–3 focused sub-issues, each under 400 lines. Create them together, in dependency order, and link them with comments ("Depends on #PREV, unblocks #NEXT"). If they have no real dependency, say so in each one's References ("Independent of #X, #Y; split by …"). Together they must cover the whole epic item. If 3 sub-issues can't, edit the epic to split the item into one unchecked item per batch, and create sub-issues only for the first.
 6. Create the issue(s): `gh issue create --title "..." --body "..."`.
 7. Post a comment on the epic: "Created #NEW for item #X." (or list all if decomposed).
 8. Add label `needs-validation` to the new issue(s).
