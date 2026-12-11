@@ -72,6 +72,7 @@ flutter:
     - assets/curriculum/
     - assets/sounds/aspect1/
     - assets/sounds/aspect2/
+    - assets/sounds/aspect3/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

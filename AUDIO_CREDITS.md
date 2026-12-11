@@ -11,7 +11,7 @@ The accepted licences are `Creative Commons 0` and `Attribution`;
 The tests under `test/features/learn/data/repository/` assert that every bundled
 sound has a row here, that every row's licence is an accepted one, and that no
 row here is credited to a sound that is not bundled, so the bundle and this file
-cannot drift apart as Aspects 3–7 land.
+cannot drift apart as Aspects 4–7 land.
 
 ## Ear-check
 
@@ -22,8 +22,20 @@ clip ships, a person listens to it and replaces `pending` with the date
 
 ## How these clips were modified
 
-Each clip was trimmed to a 2–5 second excerpt, downmixed to mono, peak-limited,
-normalised to −16 LUFS (true peak ≤ −1.5 dBFS) and encoded as a 128 kbps MP3.
+Every clip was trimmed, downmixed to mono, level-matched, faded in and out to
+avoid an edit click, and encoded as a 128 kbps 44.1 kHz MP3.
+
+- **Aspects 1 and 2** — trimmed to a 2–5 second excerpt and normalised to
+  −16 LUFS (true peak ≤ −1.5 dBFS).
+- **Aspect 3** — trimmed to a single body-percussion hit under a second.
+  EBU R 128 integrated loudness is not a useful target for a clip that short:
+  its 400 ms blocks mostly measure the silence around the hit, and `loudnorm`
+  needs at least 3 seconds of audio. So the four hits were matched on the
+  loudest 20 ms of the hit itself, at the loudest level all four can share
+  without any of them breaching a −1.5 dBFS true peak (−13.7 dBFS; every clip
+  landed within 0.3 dB of it). That keeps a *clap, stamp, clap* pattern even,
+  and sits inside the range of the Aspect 1 and 2 clips.
+
 Per `CLAUDE.md` → Audio licensing, **modification does not remove a licence
 obligation or make a clip ours.** Creative Commons 0 still forbids claiming
 authorship of a sound, so the authors below are credited as the creators of the
@@ -70,11 +82,30 @@ Every clip is one instrument played on its own.
 | `piano` | Upright Piano Remeau up close XY - C4 | 794435 | Sadiquecat | https://freesound.org/people/Sadiquecat/sounds/794435/ | Creative Commons 0 | pending |
 | `shaker` | Shaker1.wav | 51314 | marvman | https://freesound.org/people/marvman/sounds/51314/ | Creative Commons 0 | pending |
 
+## Phase 1 — Aspect 3: body percussion
+
+Used by the Letters and Sounds Aspect 3 rhythm-copying game, whose patterns are
+built from the sounds a child makes with their own body (clap, stamp, knee pat,
+finger click). Each clip is one hit, excerpted at the timestamp given below
+where the source recording holds more than one.
+
+| Key | Sound | Freesound ID | Author | Sound URL | Licence | Ear-checked |
+|---|---|---|---|---|---|---|
+| `clap` | clap.wav | 478657 | xUMR | https://freesound.org/people/xUMR/sounds/478657/ | Creative Commons 0 | pending |
+| `stamp` | single foot stamp on wooden floor.m4a | 592838 | aebttny | https://freesound.org/people/aebttny/sounds/592838/ | Creative Commons 0 | pending |
+| `pat` | knee tapping.wav | 36426 | marvman | https://freesound.org/people/marvman/sounds/36426/ | Creative Commons 0 | pending |
+| `click` | Finger Snap | 743671 | qubodup | https://freesound.org/people/qubodup/sounds/743671/ | Creative Commons 0 | pending |
+
+Excerpt points: `clap` 0.00–0.50 s, `stamp` 0.46–1.36 s, `click` 0.15–0.55 s.
+`pat` is 19.86–20.28 s of a 22.9 s recording of a rhythm tapped out on knees —
+that window is one isolated tap, with 0.29 s of silence before it and the next
+tap 0.47 s after it.
+
 ## Clips requiring in-app attribution (CC-BY)
 
-Every clip currently bundled — Aspect 1 and Aspect 2 alike — is Creative
+Every clip currently bundled — Aspects 1, 2 and 3 alike — is Creative
 Commons 0, so **no in-app attribution is outstanding** and the in-app credits
-screen is not yet a blocker for shipping Aspect 1 or Aspect 2 audio.
+screen is not yet a blocker for shipping Aspect 1, 2 or 3 audio.
 
 Any future `Attribution` clip must be listed in this section *and* credited on
 the app's own credits screen — listing sound name, author, licence and link —
