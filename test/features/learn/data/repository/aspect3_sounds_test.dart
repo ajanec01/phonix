@@ -112,6 +112,27 @@ void main() {
       }
     });
 
+    test('nothing sounds again after a clip\'s hit has decayed', () {
+      // `detectHits` counts bursts reaching a quarter of the clip's peak, and
+      // a second knee tap 21 dB down slipped under that: quiet enough to miss
+      // the count, loud enough to be an extra beat. So the shape after the
+      // hit is asserted too — once the decay is over, the clip stays over.
+      if (!ffmpegAvailable) {
+        markTestSkipped(ffmpegMissingReason);
+        return;
+      }
+      for (final entry in aspect3SoundPaths.entries) {
+        final headroom = decayFloorHeadroom(decodeMonoSamples(entry.value));
+        expect(
+          headroom,
+          greaterThanOrEqualTo(decayFloorHeadroomDb),
+          reason: '${entry.key} rises back to within '
+              '${headroom.toStringAsFixed(1)} dB of its peak after the hit '
+              'has decayed, so it holds a second attack rather than a tail',
+        );
+      }
+    });
+
     test('each clip is matched to the set and clears the peak ceiling', () {
       if (!ffmpegAvailable) {
         markTestSkipped(ffmpegMissingReason);
@@ -213,6 +234,69 @@ void main() {
         isEmpty,
         reason: 'aspect3_sounds.dart may only be used from data/repository/',
       );
+    });
+  });
+
+  group('the single-hit guard itself', () {
+    // The quality argument for these clips rests on the guard above, so the
+    // guard is tested on signals whose shape is known rather than only on the
+    // clips it is meant to vet.
+    List<double> burst(double amplitude, int lengthSamples) => <double>[
+          for (var i = 0; i < lengthSamples; i++)
+            amplitude *
+                math.exp(-8 * i / lengthSamples) *
+                math.sin(2 * math.pi * 300 * i / envelopeSampleRate),
+        ];
+    List<double> silence(int lengthSamples) =>
+        List<double>.filled(lengthSamples, 0);
+
+    test('a lone hit that decays into silence clears the decay floor', () {
+      final samples = <double>[
+        ...burst(0.8, envelopeSampleRate ~/ 10),
+        ...silence(envelopeSampleRate ~/ 10),
+      ];
+      expect(detectHits(samples), hasLength(1));
+      expect(
+        decayFloorHeadroom(samples),
+        greaterThanOrEqualTo(decayFloorHeadroomDb),
+      );
+    });
+
+    test('a second attack 21 dB down is missed by the hit count but caught '
+        'by the decay floor', () {
+      // 21 dB below peak is 8.9% of it — under the 25% a hit must reach, so
+      // this is exactly the case that shipped and had to be re-cut.
+      final samples = <double>[
+        ...burst(0.8, envelopeSampleRate ~/ 20),
+        ...silence(envelopeSampleRate ~/ 10),
+        ...burst(0.8 * 0.089, envelopeSampleRate ~/ 20),
+        ...silence(envelopeSampleRate ~/ 20),
+      ];
+      expect(
+        detectHits(samples),
+        hasLength(1),
+        reason: 'a quarter-of-peak threshold cannot see a 21 dB-down attack',
+      );
+      final headroom = decayFloorHeadroom(samples);
+      expect(headroom, closeTo(21, 2));
+      expect(headroom, lessThan(decayFloorHeadroomDb));
+    });
+
+    test('two hits of the same size are both counted', () {
+      final samples = <double>[
+        ...burst(0.8, envelopeSampleRate ~/ 20),
+        ...silence(envelopeSampleRate ~/ 10),
+        ...burst(0.8, envelopeSampleRate ~/ 20),
+      ];
+      expect(detectHits(samples), hasLength(2));
+    });
+
+    test('silence and clips shorter than a window measure as empty', () {
+      expect(detectHits(silence(envelopeSampleRate ~/ 10)), isEmpty);
+      expect(decayFloorHeadroom(silence(envelopeSampleRate ~/ 10)),
+          double.infinity);
+      expect(detectHits(<double>[0.5, -0.5]), isEmpty);
+      expect(decayFloorHeadroom(<double>[0.5, -0.5]), double.infinity);
     });
   });
 }

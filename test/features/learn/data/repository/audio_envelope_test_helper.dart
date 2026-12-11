@@ -45,6 +45,31 @@ const double envelopeHopMs = 5;
 /// for sat 285 ms clear of the first hit.
 const double hitRefractoryMs = 100;
 
+/// A hit's decay counts as finished once the sample-peak envelope falls to
+/// this fraction of the clip's own peak — 2%, i.e. 34 dB down.
+///
+/// Below that a struck surface is into its room tail, so anything that rises
+/// back above it afterwards is a second event rather than the first one still
+/// ringing.
+const double decayEndPeakFraction = 0.02;
+
+/// How far below the clip's own peak everything after the first hit's decay
+/// must stay, in dB.
+///
+/// [hitPeakFraction] alone is too loose to say a clip holds one hit: a second
+/// knee tap 21 dB below the main one cleared it, because 21 dB down is still
+/// only 9% of peak. This is the guard that catches that, and it is a statement
+/// about the clip's shape rather than its mastering.
+///
+/// A clip whose hit decays into its room floor and stays there measures a
+/// little over [decayEndPeakFraction]'s 34 dB, because the floor itself is
+/// what the tail scan finds; the Aspect 3 set reads 35.2 (`clap`), 33.2
+/// (`stamp`), 35.0 (`pat`) and 35.0 dB (`click`). The two earlier knee-pat
+/// cuts that did hold a second attack read 9.5 and 21.1 dB. 28 sits in that gap
+/// with 5 dB of margin on the quietest-floored clip and 7 dB on the loudest
+/// defect.
+const double decayFloorHeadroomDb = 28;
+
 bool? _ffmpegAvailable;
 
 /// Whether `ffmpeg` can be run, so an envelope assertion can be made at all.
@@ -208,4 +233,51 @@ List<AudioHit> detectHits(List<double> samples) {
     index = last + 1;
   }
   return hits;
+}
+
+/// How far the loudest audio *after* the first hit's decay sits below the
+/// clip's own peak, in dB, or `double.infinity` when the decay runs to the end
+/// of the clip and there is nothing after it.
+///
+/// [detectHits] answers "how many loud bursts are in here"; this answers "once
+/// the hit is over, does the clip stay over". A second attack far too quiet to
+/// count as its own hit is still an extra beat in a rhythm pattern, so this is
+/// the measure [decayFloorHeadroomDb] is asserted against.
+double decayFloorHeadroom(List<double> samples) {
+  final window = (envelopeSampleRate * envelopeWindowMs / 1000).round();
+  final hop = (envelopeSampleRate * envelopeHopMs / 1000).round();
+  if (samples.length < window) return double.infinity;
+
+  final peaks = <double>[];
+  for (var start = 0; start + window <= samples.length; start += hop) {
+    var peak = 0.0;
+    for (var i = start; i < start + window; i++) {
+      peak = math.max(peak, samples[i].abs());
+    }
+    peaks.add(peak);
+  }
+
+  var clipPeak = 0.0;
+  var loudestIndex = 0;
+  for (var i = 0; i < peaks.length; i++) {
+    if (peaks[i] > clipPeak) {
+      clipPeak = peaks[i];
+      loudestIndex = i;
+    }
+  }
+  if (clipPeak <= 0) return double.infinity;
+
+  // Walk forward from the loudest window until the hit has decayed, then take
+  // the loudest thing left in the clip.
+  var index = loudestIndex;
+  final decayed = clipPeak * decayEndPeakFraction;
+  while (index < peaks.length && peaks[index] > decayed) {
+    index++;
+  }
+  var tailPeak = 0.0;
+  for (var i = index; i < peaks.length; i++) {
+    tailPeak = math.max(tailPeak, peaks[i]);
+  }
+  if (tailPeak <= 0) return double.infinity;
+  return toDbfs(clipPeak) - toDbfs(tailPeak);
 }
