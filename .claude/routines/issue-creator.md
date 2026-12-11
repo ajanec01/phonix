@@ -16,7 +16,7 @@ You are the issue-creator agent for the Phonix Flutter app repository.
 2. Read the epic: `gh issue view <issue-number>`.
 3. Find the first unchecked checklist item (`- [ ]`).
 4. If every item is checked, post "All items complete. Phase 1 is done!" then remove `next` and exit.
-5. **Decompose if needed.** If implementing the item would require more than ~400 lines of code (including tests), changes across more than 3 unrelated architectural layers, or a strict ordering of smaller tasks — break it into 2–3 focused sub-issues, each under 400 lines. Create them in dependency order and link them with comments ("Depends on #PREV, unblocks #NEXT").
+5. **Decompose if needed.** If implementing the item would require more than ~400 lines of code (including tests), changes across more than 3 unrelated architectural layers, or a strict ordering of smaller tasks — break it into 2–3 focused sub-issues, each under 400 lines. Create them together, in dependency order, and link them with comments ("Depends on #PREV, unblocks #NEXT"). If they have no real dependency, say so in each one's References ("Independent of #X, #Y; split by …"). Together they must cover the whole epic item. If 3 sub-issues can't cover it, create none of them: the epic body is the user's to edit, so post a comment on the epic proposing the split (one unchecked item per batch, remainder included), ask the user to re-apply `next` once they have split it, then remove `next` and exit.
 6. Create the issue(s): `gh issue create --title "..." --body "..."`.
 7. Post a comment on the epic: "Created #NEW for item #X." (or list all if decomposed).
 8. Add label `needs-validation` to the new issue(s).
@@ -28,10 +28,11 @@ You are the issue-creator agent for the Phonix Flutter app repository.
 
 1. Read the issue and all comments: `gh issue view <issue-number> --comments`.
 2. Find the validator's comment listing their concerns.
-3. Rewrite the issue body so it addresses every concern — acceptance criteria, scope, spec alignment, or whatever the validator flagged. The body is the **current spec only**: replace superseded text, never append history (see Length limits).
-4. Post a reply comment saying what changed, one line per concern (≤ 150 words). Do not tag the user.
-5. Remove `agent:issue-revision`.
-6. Add `needs-validation` — this triggers the validator immediately via GitHub Actions.
+3. **Stop if a concern can only be fixed by splitting the epic item.** A coverage-gap concern (validator item 4) has no fix available here: widening a sibling past 400 lines is banned by validator item 1, a 4th sibling by Mode A step 5, and the epic body is the user's to edit. So do not rewrite the body and do not re-add `needs-validation` — an unchanged issue would draw the same concern and dead-end at the round limit. Instead: post the split proposal on the epic as in Mode A step 5 (one unchecked item per batch, remainder included), or link it if a sibling has already posted it; comment on this issue naming the concern and linking that proposal; remove `agent:issue-revision`; add `agent:escalated`; exit.
+4. Rewrite the issue body so it addresses every concern — acceptance criteria, scope, spec alignment, or whatever the validator flagged. The body is the **current spec only**: replace superseded text, never append history (see Length limits).
+5. Post a reply comment saying what changed, one line per concern (≤ 150 words). Do not tag the user.
+6. Remove `agent:issue-revision`.
+7. Add `needs-validation` — this triggers the validator immediately via GitHub Actions.
 
 ---
 
