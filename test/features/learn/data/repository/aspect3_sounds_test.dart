@@ -2,12 +2,26 @@
 library;
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phonix/features/learn/data/repository/aspect3_sounds.dart';
 
 import 'audio_credits_test_helper.dart';
+import 'audio_envelope_test_helper.dart';
+
+/// Level figures stated in `AUDIO_CREDITS.md` → "How these clips were
+/// modified". They are asserted here so the record and the files cannot drift:
+/// change the two together or this test fails.
+const double _levelTargetDbfs = -16.4;
+const double _levelToleranceDb = 1;
+const double _levelSpreadDb = 0.5;
+
+/// Sample-peak ceiling, 0.5 dB under the -1.5 dBFS true-peak ceiling in
+/// `AUDIO_CREDITS.md` so inter-sample peaks above the sample peak still clear
+/// it. Measuring true peak needs oversampling ffmpeg does not expose here.
+const double _samplePeakCeilingDbfs = -2;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +85,64 @@ void main() {
         createHttpClient: (_) => throw StateError(
           'Aspect 3 audio must come from the bundle, never the network',
         ),
+      );
+    });
+  });
+
+  group('every clip is a single body-percussion hit', () {
+    // The rhythm game plays these in a pattern the child copies back, so a
+    // clip holding two taps makes every beat land as two: "clap, pat, clap"
+    // would be heard as four hits rather than three. That is the property the
+    // activity depends on, so it is asserted on the shipped bytes rather than
+    // argued for in a pull request.
+    test('each clip holds exactly one hit', () {
+      if (!ffmpegAvailable) {
+        markTestSkipped(ffmpegMissingReason);
+        return;
+      }
+      for (final entry in aspect3SoundPaths.entries) {
+        final hits = detectHits(decodeMonoSamples(entry.value));
+        expect(
+          hits,
+          hasLength(1),
+          reason: '${entry.key} must be one hit, found ${hits.length}: $hits. '
+              'A second burst reaching a quarter of the clip\'s own peak is '
+              'an audible extra beat in a rhythm pattern.',
+        );
+      }
+    });
+
+    test('each clip is matched to the set and clears the peak ceiling', () {
+      if (!ffmpegAvailable) {
+        markTestSkipped(ffmpegMissingReason);
+        return;
+      }
+      final levels = <String, double>{};
+      for (final entry in aspect3SoundPaths.entries) {
+        final samples = decodeMonoSamples(entry.value);
+        levels[entry.key] = loudest20msDbfs(samples);
+        expect(
+          peakDbfs(samples),
+          lessThanOrEqualTo(_samplePeakCeilingDbfs),
+          reason: '${entry.key} peaks too close to full scale',
+        );
+      }
+      for (final level in levels.entries) {
+        expect(
+          (level.value - _levelTargetDbfs).abs(),
+          lessThanOrEqualTo(_levelToleranceDb),
+          reason: '${level.key} is at ${level.value.toStringAsFixed(2)} dBFS '
+              'on its loudest 20 ms, not the $_levelTargetDbfs dBFS '
+              'AUDIO_CREDITS.md records for the set',
+        );
+      }
+      final spread = levels.values.reduce(math.max) -
+          levels.values.reduce(math.min);
+      expect(
+        spread,
+        lessThanOrEqualTo(_levelSpreadDb),
+        reason: 'the four hits must sound even against each other in a '
+            'pattern; they span ${spread.toStringAsFixed(2)} dB: $levels',
       );
     });
   });

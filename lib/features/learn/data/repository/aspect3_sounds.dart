@@ -10,7 +10,9 @@
 ///
 /// Every clip is one short hit (under a second) so sequences can be built
 /// from them at a child's tapping speed; the four are level-matched to each
-/// other so no hit in a pattern jumps out or disappears.
+/// other so no hit in a pattern jumps out or disappears. A clip holding two
+/// hits would make every beat land as two, so `aspect3_sounds_test.dart`
+/// measures the bundled files and fails if one does.
 ///
 /// Every clip is bundled rather than streamed, so Aspect 3 works with no
 /// network. Provenance and licensing for all 4 clips are recorded in

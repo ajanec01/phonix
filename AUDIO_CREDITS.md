@@ -30,11 +30,21 @@ avoid an edit click, and encoded as a 128 kbps 44.1 kHz MP3.
 - **Aspect 3** — trimmed to a single body-percussion hit under a second.
   EBU R 128 integrated loudness is not a useful target for a clip that short:
   its 400 ms blocks mostly measure the silence around the hit, and `loudnorm`
-  needs at least 3 seconds of audio. So the four hits were matched on the
-  loudest 20 ms of the hit itself, at the loudest level all four can share
-  without any of them breaching a −1.5 dBFS true peak (−13.7 dBFS; every clip
-  landed within 0.3 dB of it). That keeps a *clap, stamp, clap* pattern even,
-  and sits inside the range of the Aspect 1 and 2 clips.
+  needs at least 3 seconds of audio. So the four hits were matched on the RMS
+  of their loudest 20 ms window — 20 ms window, 1 ms hop, measured on the
+  encoded MP3 after decoding it to mono. Every level quoted below is that one
+  measure. The shared target is the loudest level all four can hold with no
+  true peak above −1.5 dBFS, which the knee pat's 14 dB crest caps at
+  −16.0 dBFS; as encoded the four land at −16.3 (`clap`), −16.5 (`stamp`),
+  −16.3 (`pat`) and −16.4 dBFS (`click`) — a 0.2 dB spread — with the highest
+  sample peak at −2.5 dBFS. That keeps a *clap, stamp, clap* pattern even.
+  It also puts the set about 1.8 dB below the quietest Aspect 1 or 2 clip
+  (−14.6 dBFS on the same measure). That is the −1.5 dBFS ceiling meeting a
+  sharp transient, not a judgement about how loud body percussion should be:
+  a knee pat spends far more of its level on a 1 ms attack than a bird call
+  does, so matching the 20 ms body of the hit leaves its peak the constraint.
+  `aspect3_sounds_test.dart` asserts the target, the spread and the peak
+  ceiling against the bundled files, so these figures cannot drift from them.
 
 Per `CLAUDE.md` → Audio licensing, **modification does not remove a licence
 obligation or make a clip ours.** Creative Commons 0 still forbids claiming
@@ -97,9 +107,16 @@ where the source recording holds more than one.
 | `click` | Finger Snap | 743671 | qubodup | https://freesound.org/people/qubodup/sounds/743671/ | Creative Commons 0 | pending |
 
 Excerpt points: `clap` 0.00–0.50 s, `stamp` 0.46–1.36 s, `click` 0.15–0.55 s.
-`pat` is 19.86–20.28 s of a 22.9 s recording of a rhythm tapped out on knees —
-that window is one isolated tap, with 0.29 s of silence before it and the next
-tap 0.47 s after it.
+`pat` is 7.36–7.82 s of a 22.9 s recording of a rhythm tapped out on knees.
+That recording holds 56 taps reaching a quarter of its peak; the one at 7.42 s
+is the cleanest isolated tap in it, with the previous tap 0.60 s earlier and
+the next 0.46 s later, so the window holds one tap and the 60 ms before it sits
+at or below −44 dBFS.
+
+A clip that holds two hits would make every beat in a pattern land as two, so
+`aspect3_sounds_test.dart` measures the shipped files and fails if any of them
+contains a second burst reaching a quarter of its own peak. That guard is on
+the files, not on this paragraph.
 
 ## Clips requiring in-app attribution (CC-BY)
 
