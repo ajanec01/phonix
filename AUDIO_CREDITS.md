@@ -11,7 +11,7 @@ The accepted licences are `Creative Commons 0` and `Attribution`;
 The tests under `test/features/learn/data/repository/` assert that every bundled
 sound has a row here, that every row's licence is an accepted one, and that no
 row here is credited to a sound that is not bundled, so the bundle and this file
-cannot drift apart as Aspects 5–7 land.
+cannot drift apart as Aspects 5 and 7 land.
 
 ## Ear-check
 
@@ -71,6 +71,63 @@ avoid an edit click, and encoded as a 128 kbps 44.1 kHz MP3.
   originals are WAV. Re-encoding a preview at 128 kbps codes the clip twice,
   which matters less for a 0.8 s spoken word than for music, but whoever
   ear-checks these should listen for coding artefacts as well as for the word.
+- **Aspect 6** — trimmed to the one vocalisation, on Aspect 4's rule: the cut
+  starts 30 ms before the sound's onset and ends 60 ms after its last audio
+  25 dB below the clip's loudest 20 ms window, the fade-in is half the silence
+  ahead of the sound (capped at 15 ms) and the 40 ms fade-out sits inside the
+  trailing pad. Source audio is the hq MP3 preview, as for Aspect 4, so the
+  same double-encoding caveat applies.
+
+  **Aspect 6 is the one set that is deliberately not matched to a single
+  level.** Half its question *is* the level: a child hearing these is asked
+  whether the sound was loud or quiet. Matching all eight — what Aspects 3 and
+  4 do — would delete the answer. So there are three targets, and the clips are
+  matched within their pair rather than across the set:
+
+  | Pair | Target | As encoded |
+  |---|---|---|
+  | `loud_*` | −14.0 dBFS | −14.02, −14.01 |
+  | `high_*`, `low_*` | −22.0 dBFS | −21.95, −22.04, −22.00, −22.00 |
+  | `quiet_*` | −30.0 dBFS | −30.02, −29.98 |
+
+  The loud pair therefore sits 16 dB above the quiet pair, with the two pitch
+  pairs 8 dB below the loud one and 8 dB above the quiet one — so neither
+  "loud" nor "quiet" is a defensible answer to a high/low question. The
+  −14.0 dBFS loud target is about as loud as the pair can go under the
+  −1.5 dBFS true-peak ceiling: `loud_shout` spends 11.6 dB of its level on a
+  sharp attack, which leaves it the constraint. The highest sample peak in the
+  set is −2.36 dBFS (`loud_shout`) and the highest true peak, measured
+  4x oversampled, is −2.36 dBFS — 0.9 dB of margin on the ceiling.
+
+  Neither Aspect 3's 20 ms window nor Aspect 4's 300 ms one can measure this
+  set evenly: the eight hold between 0.13 s and 1.4 s of actual sound, so a
+  fixed window covers a different fraction of each. On these files the 300 ms
+  measure lands between 0.3 dB below and 3.7 dB above the sound's own RMS, and
+  on the 0.205 s `loud_shout` it cannot be taken at all — the window is longer
+  than the clip, so it falls back to the clip's peak, 11.7 dB up. Had the four
+  pitch clips been matched on the 300 ms window they would sit 3.4 dB apart on
+  the sound's own RMS, and 4.7 dB apart had they been matched on the 20 ms one.
+  The levels above are therefore the RMS of **the sound's own extent** — the
+  run of audio within 25 dB of the clip's loudest 20 ms window — measured on
+  the encoded MP3 after decoding it to mono.
+
+  For comparison with the rest of the app, which has no clip this short: on
+  Aspect 3's 20 ms measure these files read −8.6 and −8.9 (`loud_*`), −16.3 to
+  −21.0 (`high_*`, `low_*`) and −24.1 to −25.0 dBFS (`quiet_*`). That puts the
+  pitch pairs within a few decibels of the rest of the app (−14.6 to
+  −17.5 dBFS) and the loud and quiet pairs deliberately either side of it.
+
+  Pitch matters as much as level here, so it is recorded and asserted too. The
+  `high` clips measure 1103 Hz each and the `low` clips 165 and 149 Hz — a
+  ratio of 6.7, or two and three-quarter octaves. The two `quiet` clips are
+  unvoiced breath and carry no pitch at all (0% and 10% of their frames read as
+  voiced), which is what keeps them out of the high/low question. For the
+  record the `loud` pair measures 441 Hz (`loud_cheer`) and 848 Hz
+  (`loud_shout`), between the two pitch bands rather than inside either.
+  `aspect6_sounds_test.dart` asserts the three level targets, the 0.5 dB
+  within-pair spread, the loud-to-quiet gap, the peak ceiling, the pitch bands
+  and their separation against the bundled files, so none of these figures can
+  drift from them.
 
 Per `CLAUDE.md` → Audio licensing, **modification does not remove a licence
 obligation or make a clip ours.** Creative Commons 0 still forbids claiming
@@ -226,6 +283,76 @@ Two consequences, both deliberate and both open to being overruled:
    from an anonymous one-off upload. Flagged here and in the pull request
    rather than quietly widened.
 
+## Phase 1 — Aspect 6: voice sounds
+
+Used by the Letters and Sounds Aspect 6 (Voice Sounds) activity, where the child
+hears a vocal sound and taps the feature it has: loud, quiet, high or low. Every
+clip is a non-lexical vocalisation rather than a spoken word, which is what the
+framework models — *hiss like a snake – ssssss*, *keep everyone quiet –
+shshshsh*, a squeal, a hum — so no clip holds a word a child could read off
+instead of listening. Keys are composite — `<feature>_<sound>` — so a feature's
+two clips share a key prefix while the map stays flat.
+
+| Key | Sound | Freesound ID | Author | Sound URL | Licence | Ear-checked |
+|---|---|---|---|---|---|---|
+| `loud_cheer` | Joyful - Wouhouh | 801291 | Sadiquecat | https://freesound.org/people/Sadiquecat/sounds/801291/ | Creative Commons 0 | pending |
+| `loud_shout` | HAH SHARP 1.WAV | 345078 | metrostock99 | https://freesound.org/people/metrostock99/sounds/345078/ | Creative Commons 0 | pending |
+| `quiet_shush` | Shush! | 151224 | OwlStorm | https://freesound.org/people/OwlStorm/sounds/151224/ | Creative Commons 0 | pending |
+| `quiet_hiss` | hiss2.wav | 343927 | Reitanna | https://freesound.org/people/Reitanna/sounds/343927/ | Creative Commons 0 | pending |
+| `high_squeal` | squeal squeak thing.wav | 343972 | Reitanna | https://freesound.org/people/Reitanna/sounds/343972/ | Creative Commons 0 | pending |
+| `high_squeak` | ear shattering squeak1.wav | 344063 | Reitanna | https://freesound.org/people/Reitanna/sounds/344063/ | Creative Commons 0 | pending |
+| `low_hum` | Voice Male humming - Thinking | 469603 | bolkmar | https://freesound.org/people/bolkmar/sounds/469603/ | Creative Commons 0 | pending |
+| `low_murmur` | Voice Male humming - Doubting | 469605 | bolkmar | https://freesound.org/people/bolkmar/sounds/469605/ | Creative Commons 0 | pending |
+
+Cut windows, against each source preview: `loud_cheer` 0.000–0.654 s,
+`loud_shout` 0.000–0.205 s, `quiet_shush` 0.030–0.399 s, `quiet_hiss`
+0.000–0.639 s, `high_squeal` 0.025–0.430 s, `high_squeak` 0.010–0.484 s,
+`low_hum` 0.130–1.631 s, `low_murmur` 0.000–1.013 s. `loud_cheer`, `loud_shout`
+and `quiet_hiss` begin at the head of their source file, which already starts at
+or within 15 ms of the sound, so their fade-ins are shorter than 15 ms —
+`loud_cheer`'s is a single sample. Nothing is faded away there because there is
+no edit to hide: each of those clips' first 3 ms sits at least 32 dB below the
+clip's own level.
+
+**Every clip is Creative Commons 0, so the in-app credits screen does not block
+Aspect 6.** The CC0 pool holds the sounds this aspect needs, which is the
+opposite of the Aspect 4 result above: Aspect 4 wanted isolated spoken nouns and
+Freesound has none under CC0, while Aspect 6 wants non-lexical vocalisations,
+which is most of what the site's large CC0 voice libraries contain. Searching
+`license:"Creative Commons 0" avg_rating:[3 TO *]` for shush, hiss, squeal,
+humming, woohoo and shout returned a usable candidate for every feature, so the
+`"Attribution"` search was never needed and was not run as a fallback for any of
+these eight.
+
+Four further notes for whoever ear-checks these, and for review:
+
+- **`avg_rating:[3 TO *]` is a weaker filter than it looks.** Freesound indexes
+  `avg_rating` on a 0–10 scale, not the 0–5 the API returns, so the filter
+  `CLAUDE.md` prescribes admits anything from 1.5 stars up — verified by
+  re-running one search at `[3 TO *]`, `[6 TO *]` and `[9 TO *]` and watching
+  which clips dropped out. It was used as prescribed, but it did not do the
+  selecting: the eight chosen clips carry 3.9–5.0 stars from 4–51 raters and
+  161–5158 downloads each. This also means the Aspect 4 note above, which reads
+  the filter as a 3-stars-out-of-5 gate, overstates what it excluded.
+- **Provenance is thinnest on `high_squeak`** (5.0 stars, but from only 4 raters
+  and 161 downloads). It was taken from inside Reitanna's 1,146-clip CC0 vocal
+  library — a long-established uploader whose pack is the reason this aspect
+  could be sourced under CC0 at all — rather than from an anonymous one-off
+  upload, which is the provenance `CLAUDE.md` asks for.
+- **`loud_shout` is the one clip whose pitch is near the high band.** It
+  measures 848 Hz against the `high` pair's 1103 Hz — a ratio of 1.3, where the
+  high-to-low ratio is 6.7 — because a sharp "hah!" is shouted at a raised
+  pitch. It is not asserted against a band, and the activity asks for one
+  feature rather than all four, but a child could reasonably hear it as high as
+  well as loud. `loud_cheer`, at 441 Hz, sits between the two bands. If the
+  ear-check finds this confusing in practice, the fix is to re-source
+  `loud_shout` lower rather than to re-level it.
+- **Two source names describe the source, not the shipped clip.** `high_squeak`
+  is uploaded as "ear shattering squeak1" and `loud_shout` peaks at −0.24 dBFS
+  in its source; both were re-levelled to this set's targets, so neither ships
+  at the loudness its name suggests. The ear-check should judge the clip as
+  bundled.
+
 ## Clips requiring in-app attribution (CC-BY)
 
 The eight Aspect 4 spoken words are Creative Commons **Attribution** 4.0:
@@ -250,8 +377,8 @@ in-app credits screen listing the sound name, author, licence and a link
 Phase 1 epic; until it exists, bundling these clips is preparation, not
 shipping.
 
-Every Aspects 1, 2 and 3 clip remains Creative Commons 0, so no attribution is
-outstanding for those three aspects and the credits screen does not block
+Every Aspects 1, 2, 3 and 6 clip remains Creative Commons 0, so no attribution
+is outstanding for those four aspects and the credits screen does not block
 them.
 
 Any future `Attribution` clip must be added to the table above as well as to

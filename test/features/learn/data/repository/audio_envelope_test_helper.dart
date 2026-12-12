@@ -8,7 +8,10 @@
 /// suite. Aspect 3's rhythm game is the first to depend on one: a clip that
 /// holds two taps makes every beat land as two. Aspect 4's rhyming pairs
 /// depend on the same kind of claim about a spoken word — one word per clip,
-/// level-matched against the other seven.
+/// level-matched against the other seven. Aspect 6 asks a child which feature
+/// a voice sound has, so for that set the loudness *is* the content for two of
+/// the four categories and the pitch is for the other two, which is what
+/// [soundSegmentRmsDbfs] and [estimatePitch] measure.
 ///
 /// Decoding is delegated to `ffmpeg`, which is why every assertion built on
 /// this helper is guarded by [ffmpegAvailable]: there is no pure-Dart MP3
@@ -388,4 +391,264 @@ double decayFloorHeadroom(List<double> samples) {
   }
   if (tailPeak <= 0) return double.infinity;
   return toDbfs(clipPeak) - toDbfs(tailPeak);
+}
+
+/// RMS of the sound itself in [samples], in dBFS: the span from the start of
+/// the first run [detectSpeechSegments] finds to the end of the last one.
+///
+/// Aspects 3 and 4 match their clips on a fixed window — 20 ms for a
+/// percussive hit, 300 ms for a spoken word — because within either set every
+/// clip holds the same kind of sound for about the same length of time. Aspect
+/// 6 does not: its clips run from a 0.13 s shout to a 1.4 s hum, so a fixed
+/// window reads each of them differently. On the bundled files Aspect 4's
+/// 300 ms measure sits between 0.3 dB below and 3.7 dB above the sound's own
+/// RMS depending on how much of the clip the sound fills, and on the 0.205 s
+/// `loud_shout` it cannot be taken at all — [loudestWindowDbfs] falls back to
+/// the clip's peak, 11.7 dB up. Measuring the sound's own extent instead is
+/// independent of how long the sound lasts, which is what lets eight clips of
+/// four different shapes be matched to each other at all.
+double soundSegmentRmsDbfs(List<double> samples) {
+  final segments = detectSpeechSegments(samples);
+  if (segments.isEmpty) return toDbfs(0);
+  final start = (segments.first.startSeconds * envelopeSampleRate).round();
+  final end = math.min(
+    samples.length,
+    ((segments.last.endSeconds + speechWindowMs / 1000) * envelopeSampleRate)
+        .round(),
+  );
+  var sum = 0.0;
+  for (var i = start; i < end; i++) {
+    sum += samples[i] * samples[i];
+  }
+  return toDbfs(math.sqrt(sum / (end - start)));
+}
+
+/// Factor the pitch estimator decimates by before measuring, and the rate it
+/// measures at.
+///
+/// Autocorrelating 40 ms frames at the full 44.1 kHz would be about 150
+/// million multiply-adds per clip. [pitchFmax] is 1.4 kHz, so 11.025 kHz
+/// leaves well over two samples per period of the highest pitch the estimator
+/// looks for, and brings that down by a factor of sixteen.
+const int pitchDecimation = 4;
+const int pitchSampleRate = envelopeSampleRate ~/ pitchDecimation;
+
+/// Pitch range the estimator searches, in Hz.
+///
+/// 70 Hz is below any adult speaking voice; 1.4 kHz is above the ~1.1 kHz the
+/// bundled vocal squeaks sit at, so a clip at the top of the range is not
+/// pinned by the limit. A sound whose own fundamental lies outside the range
+/// is reported at whatever period of it does fall inside — three cycles of a
+/// 3 kHz whistle read as 1 kHz — so the bands the Aspect 6 clips are held to
+/// sit well inside these bounds rather than at them.
+const double pitchFmin = 70;
+const double pitchFmax = 1400;
+
+/// Frame and hop of the pitch estimator, in milliseconds.
+///
+/// 40 ms holds at least two periods of a 70 Hz voice, which autocorrelation
+/// needs to see a period at all.
+const double pitchFrameMs = 40;
+const double pitchHopMs = 10;
+
+/// How far below the clip's loudest frame a frame may sit and still be
+/// measured for pitch, in dB. The same 25 dB [detectSpeechSegments] uses.
+const double pitchFloorDb = speechFloorDb;
+
+/// How periodic a frame must be to count as voiced: its best normalised
+/// cross-correlation against itself, between -1 and 1.
+///
+/// This is what separates a vocal fold from a breath. On the bundled Aspect 6
+/// clips the four that carry a pitch answer — two hums and two squeaks — read
+/// 73 to 100% of their frames as voiced at this threshold, and the two
+/// unvoiced breath sounds read 0% and 10%, so [pitchedVoicedFractionMin] sits
+/// in a gap over 60 percentage points wide.
+const double pitchVoicingConfidenceMin = 0.8;
+
+/// What fraction of a clip's measured frames must be voiced before its median
+/// pitch is worth asserting a band on.
+///
+/// A clip can be a voice sound without clearing this: the bundled 0.13 s
+/// `loud_shout` holds only 13 measurable frames and reads 38% voiced, because
+/// a shout's onset and tail are noise either side of a short voiced core. That
+/// is why Aspect 6 asserts a pitch band on its `high` and `low` clips and not
+/// on the loud ones, whose answer is the level.
+const double pitchedVoicedFractionMin = 0.5;
+
+/// The pitch of one clip: how much of it is voiced, and how high.
+class PitchEstimate {
+  const PitchEstimate({
+    required this.medianHz,
+    required this.voicedFraction,
+    required this.measuredFrames,
+  });
+
+  /// Median fundamental over the voiced frames, or `null` when none were.
+  final double? medianHz;
+
+  /// Voiced frames as a fraction of the frames above [pitchFloorDb].
+  final double voicedFraction;
+
+  /// How many frames cleared [pitchFloorDb] and were measured.
+  final int measuredFrames;
+
+  /// Whether enough of the clip is voiced for [medianHz] to describe it.
+  bool get isPitched =>
+      medianHz != null && voicedFraction >= pitchedVoicedFractionMin;
+
+  @override
+  String toString() => medianHz == null
+      ? 'unpitched (0/$measuredFrames frames voiced)'
+      : '${medianHz!.toStringAsFixed(0)} Hz '
+          '(${(voicedFraction * 100).toStringAsFixed(0)}% of '
+          '$measuredFrames frames voiced)';
+}
+
+/// Decimates [samples] to [pitchSampleRate], averaging each group of
+/// [pitchDecimation] samples so the band above the new Nyquist is attenuated
+/// rather than folded back onto the pitch being measured.
+List<double> decimateForPitch(List<double> samples) {
+  final out = <double>[];
+  for (var i = 0; i + pitchDecimation <= samples.length;
+      i += pitchDecimation) {
+    var sum = 0.0;
+    for (var j = 0; j < pitchDecimation; j++) {
+      sum += samples[i + j];
+    }
+    out.add(sum / pitchDecimation);
+  }
+  return out;
+}
+
+/// Estimates the pitch of [samples] by autocorrelation.
+///
+/// Aspect 6 asks a child whether a voice sound is high or low, so "this clip
+/// is high" is a claim about the shipped bytes and belongs in a test rather
+/// than in a pull request. [detectSpeechSegments] and [detectHits] say how
+/// many sounds a clip holds and how loud they are; neither says anything about
+/// pitch, which for this aspect is half the content.
+PitchEstimate estimatePitch(List<double> samples) {
+  final signal = decimateForPitch(samples);
+  final frame = (pitchSampleRate * pitchFrameMs / 1000).round();
+  final hop = (pitchSampleRate * pitchHopMs / 1000).round();
+  if (signal.length < frame) {
+    return const PitchEstimate(
+      medianHz: null,
+      voicedFraction: 0,
+      measuredFrames: 0,
+    );
+  }
+
+  final starts = <int>[];
+  final levels = <double>[];
+  for (var start = 0; start + frame <= signal.length; start += hop) {
+    var sum = 0.0;
+    for (var i = start; i < start + frame; i++) {
+      sum += signal[i] * signal[i];
+    }
+    starts.add(start);
+    levels.add(math.sqrt(sum / frame));
+  }
+  var loudest = 0.0;
+  for (final level in levels) {
+    loudest = math.max(loudest, level);
+  }
+  if (loudest <= 0) {
+    return PitchEstimate(
+      medianHz: null,
+      voicedFraction: 0,
+      measuredFrames: starts.length,
+    );
+  }
+  final floor = loudest * math.pow(10, -pitchFloorDb / 20);
+
+  final lagMin = (pitchSampleRate / pitchFmax).floor();
+  final lagMax = math.min((pitchSampleRate / pitchFmin).floor(), frame - 1);
+  final pitches = <double>[];
+  var measured = 0;
+  for (var f = 0; f < starts.length; f++) {
+    if (levels[f] < floor) continue;
+    measured++;
+    final start = starts[f];
+    var mean = 0.0;
+    for (var i = start; i < start + frame; i++) {
+      mean += signal[i];
+    }
+    mean /= frame;
+    final window = <double>[
+      for (var i = start; i < start + frame; i++) signal[i] - mean,
+    ];
+    // Normalised cross-correlation, not a raw autocorrelation sum: a sum over
+    // `frame - lag` products shrinks as the lag grows, which biases the peak
+    // towards the shortest lag searched. On a pure 110 Hz tone that bias is
+    // enough to report 1575 Hz. Dividing by the energy of the two stretches
+    // actually overlapped puts every lag on the same -1 to 1 scale.
+    final correlation = <double>[];
+    for (var lag = lagMin; lag <= lagMax; lag++) {
+      var sum = 0.0;
+      var head = 0.0;
+      var tail = 0.0;
+      for (var i = 0; i + lag < frame; i++) {
+        sum += window[i] * window[i + lag];
+        head += window[i] * window[i];
+        tail += window[i + lag] * window[i + lag];
+      }
+      final energy = math.sqrt(head * tail);
+      correlation.add(energy <= 0 ? 0 : sum / energy);
+    }
+    final lag = _pitchLag(correlation);
+    if (lag == null) continue;
+    pitches.add(pitchSampleRate / (lagMin + lag));
+  }
+  if (pitches.isEmpty) {
+    return PitchEstimate(
+      medianHz: null,
+      voicedFraction: 0,
+      measuredFrames: measured,
+    );
+  }
+  pitches.sort();
+  final middle = pitches.length ~/ 2;
+  final median = pitches.length.isOdd
+      ? pitches[middle]
+      : (pitches[middle - 1] + pitches[middle]) / 2;
+  return PitchEstimate(
+    medianHz: median,
+    voicedFraction: pitches.length / measured,
+    measuredFrames: measured,
+  );
+}
+
+/// How close to the best correlation in a frame a shorter-lag peak must come
+/// before it is taken as the period instead.
+///
+/// Every multiple of a period correlates about as well as the period itself,
+/// so picking the best-correlating lag outright reports a sub-multiple: a
+/// 3 kHz tone correlates perfectly at 40 of its own cycles and comes back as
+/// 75 Hz. Taking the shortest peak that is nearly as good is what keeps an
+/// octave-down error out, and 0.85 is loose enough that a real voice — whose
+/// period peak is never quite as clean as its doubles — still wins.
+const double pitchSubharmonicMargin = 0.85;
+
+/// Picks the period out of one frame's [correlation] curve, as an index into
+/// it, or `null` when the frame is not periodic enough to have one.
+///
+/// Takes the shortest interior peak within [pitchSubharmonicMargin] of the
+/// best correlation anywhere in the curve. Interior matters: a smooth signal
+/// correlates with itself almost perfectly at the shortest lag searched
+/// whatever its pitch, and that edge of the curve is a slope rather than a
+/// peak, so requiring a peak with a lower neighbour on each side is what
+/// stops the shortest lag being read as the answer every time.
+int? _pitchLag(List<double> correlation) {
+  var best = 0.0;
+  for (final value in correlation) {
+    best = math.max(best, value);
+  }
+  if (best < pitchVoicingConfidenceMin) return null;
+  for (var i = 1; i < correlation.length - 1; i++) {
+    if (correlation[i] <= correlation[i - 1]) continue;
+    if (correlation[i] < correlation[i + 1]) continue;
+    if (correlation[i] >= best * pitchSubharmonicMargin) return i;
+  }
+  return null;
 }
