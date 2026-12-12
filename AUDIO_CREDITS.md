@@ -11,7 +11,7 @@ The accepted licences are `Creative Commons 0` and `Attribution`;
 The tests under `test/features/learn/data/repository/` assert that every bundled
 sound has a row here, that every row's licence is an accepted one, and that no
 row here is credited to a sound that is not bundled, so the bundle and this file
-cannot drift apart as Aspects 4–7 land.
+cannot drift apart as Aspects 5–7 land.
 
 ## Ear-check
 
@@ -46,6 +46,31 @@ avoid an edit click, and encoded as a 128 kbps 44.1 kHz MP3.
   does, so matching the 20 ms body of the hit leaves its peak the constraint.
   `aspect3_sounds_test.dart` asserts the target, the spread and the peak
   ceiling against the bundled files, so these figures cannot drift from them.
+- **Aspect 4** — trimmed to the one spoken word. The cut starts 30 ms before
+  the word's onset and ends 60 ms after its last audio 35 dB below the clip's
+  loudest 20 ms window, so a leading fricative or a final stop is not clipped;
+  the fade-in is half the silence ahead of the word (6–15 ms), so it is over
+  before the word starts, and the 40 ms fade-out sits inside the trailing pad.
+  Integrated loudness is unusable for the same reason as Aspect 3 — every clip
+  is under 1.1 s — and Aspect 3's 20 ms measure is phoneme-dependent on
+  speech: it lands on the plosive burst of "two" and on the vowel of "star",
+  so matching on it would leave words of different shapes sounding uneven. The
+  eight words are therefore matched on the RMS of their loudest **300 ms**
+  window, which covers the whole voiced core of a single-syllable word,
+  measured on the encoded MP3 after decoding it to mono. All eight land at
+  −17.5 dBFS on that measure (within 0.02 dB), the loudest sample peak is
+  −3.2 dBFS, and on Aspect 3's 20 ms measure they span −12.7 to −15.5 dBFS —
+  which puts the set within about a decibel of both the quietest Aspect 1 or 2
+  clip (−14.6 dBFS) and the Aspect 3 hits (−16.4 dBFS), so a word is neither
+  louder nor quieter than the rest of the app. `aspect4_sounds_test.dart`
+  asserts the target, the 0.5 dB spread, the peak ceiling and the one-word
+  shape against the bundled files.
+
+  The Aspect 4 source audio is the Freesound API's 128 kbps hq MP3 preview of
+  each sound, which is the audio token authentication exposes; the uploaded
+  originals are WAV. Re-encoding a preview at 128 kbps codes the clip twice,
+  which matters less for a 0.8 s spoken word than for music, but whoever
+  ear-checks these should listen for coding artefacts as well as for the word.
 
 Per `CLAUDE.md` → Audio licensing, **modification does not remove a licence
 obligation or make a clip ours.** Creative Commons 0 still forbids claiming
@@ -131,14 +156,103 @@ four shipped clips measure 33–35 dB, and the two knee-pat cuts that held a
 second attack measured 9.5 and 21.1 dB. Those guards are on the files, not on
 this paragraph.
 
+## Phase 1 — Aspect 4: rhyming pairs
+
+Used by the Letters and Sounds Aspect 4 (Rhythm and Rhyme) activity *Rhyming
+Pairs*, where the child matches pairs of picture cards whose words rhyme. Every
+clip is one adult voice saying one word, so these are spoken-word recordings
+rather than sound effects. Keys are composite — `<family>family_<word>` — so a
+family's two words share a key prefix while the map stays flat.
+
+| Key | Sound | Freesound ID | Author | Sound URL | Licence | Ear-checked |
+|---|---|---|---|---|---|---|
+| `carfamily_car` | car.wav | 109869 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109869/ | Attribution | pending |
+| `carfamily_star` | star.wav | 109919 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109919/ | Attribution | pending |
+| `dogfamily_dog` | dog.wav | 109872 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109872/ | Attribution | pending |
+| `dogfamily_frog` | frog.wav | 109879 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109879/ | Attribution | pending |
+| `rainfamily_rain` | rain.wav | 109915 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109915/ | Attribution | pending |
+| `rainfamily_train` | train.wav | 109922 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109922/ | Attribution | pending |
+| `shoefamily_shoe` | Shoe (f).wav | 196543 | margo_heston | https://freesound.org/people/margo_heston/sounds/196543/ | Attribution | pending |
+| `shoefamily_two` | Two (f).wav | 197016 | margo_heston | https://freesound.org/people/margo_heston/sounds/197016/ | Attribution | pending |
+
+Cut windows, against each source preview: `carfamily_car` 0.000–0.811 s,
+`carfamily_star` 0.082–1.118 s, `dogfamily_dog` 0.000–0.723 s,
+`dogfamily_frog` 0.052–1.095 s, `rainfamily_rain` 0.017–0.841 s,
+`rainfamily_train` 0.030–0.913 s, `shoefamily_shoe` 0.120–0.985 s,
+`shoefamily_two` 0.150–0.786 s. `car` and `dog` start at the head of their
+source file, which already begins about 12 ms before the word, so their
+fade-ins are 6 and 7 ms rather than 15.
+
+### Why all eight Aspect 4 clips are Attribution, not CC0
+
+`CLAUDE.md` requires CC0 to be searched first for every sound, and it was, for
+every word of every candidate family. **Freesound holds no isolated
+spoken-noun recording under CC0.** Searching
+`license:"Creative Commons 0" avg_rating:[3 TO *]` for a rhyme word returns
+sound effects of the thing (a meow for "cat", rainfall for "rain", a shoe
+squeak for "shoe") and vocal interjections (gasps, laughs, "yay") that are not
+words; the widest CC0 voice library on the site, Reitanna's 1,146 clips, is
+interjections throughout. The only isolated English noun recordings on
+Freesound are two Attribution 4.0 sets:
+
+- **tim.kahn's 78-word alphabet pack** (pack 6960) — one American adult female
+  voice, purpose-recorded "for each letter of the alphabet", AT4021 microphone
+  into an MP105 preamp and an Apogee Duet.
+- **margo_heston's auditory-training sets** (packs 12505 words and 12534
+  numbers) — male and female versions of each word, Shure SM57.
+
+Two consequences, both deliberate and both open to being overruled:
+
+1. **Two speakers, unevenly split.** Within a single voice, tim.kahn's pack
+   carries exactly three rhyme families whose words are both concrete picture
+   cards: car/star, dog/frog and rain/train. No fourth exists — the pack holds
+   one word per letter, so a second rhyming partner is usually absent. The
+   fourth family, shoe/two, is margo_heston's female voice. Six clips are
+   therefore one speaker and two are another, which means a child could pair
+   shoe/two by voice alone without hearing the rhyme. Balancing the set
+   two-and-two is possible (margo_heston also has light/white) but costs a
+   concrete picture card, and single-voice is not possible at four families
+   from any source on Freesound.
+2. **The `avg_rating:[3 TO *]` filter cannot select a rhyme pair.** `shoe`
+   (3.0 from 2 raters), `two` (5.0/4), `car` (5.0/1) and `train` (5.0/1) clear
+   it; `star` and `frog` are unrated, `dog` averages 2.8/4 and `rain` 1.0/2,
+   and no rhyme pair exists on Freesound whose *both* words clear the filter.
+   tim.kahn's words are mostly unrated, and the low ratings they do carry read
+   as listeners who searched for a sound effect and found a voice. The filter
+   stands in for provenance — `CLAUDE.md` prefers "established sounds with a
+   real uploader over unrated ones with no provenance" — and a described,
+   purpose-recorded pack by a long-established uploader is that provenance, so
+   the four unrated-or-low-rated clips were taken from inside it rather than
+   from an anonymous one-off upload. Flagged here and in the pull request
+   rather than quietly widened.
+
 ## Clips requiring in-app attribution (CC-BY)
 
-Every clip currently bundled — Aspects 1, 2 and 3 alike — is Creative
-Commons 0, so **no in-app attribution is outstanding** and the in-app credits
-screen is not yet a blocker for shipping Aspect 1, 2 or 3 audio.
+The eight Aspect 4 spoken words are Creative Commons **Attribution** 4.0:
 
-Any future `Attribution` clip must be listed in this section *and* credited on
-the app's own credits screen — listing sound name, author, licence and link —
-before it ships. `AUDIO_CREDITS.md` alone does not discharge a CC-BY
-obligation, because Creative Commons requires the credit to reach app users,
-not just whoever reads this repository.
+| Key | Author | Licence | Link |
+|---|---|---|---|
+| `carfamily_car` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109869/ |
+| `carfamily_star` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109919/ |
+| `dogfamily_dog` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109872/ |
+| `dogfamily_frog` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109879/ |
+| `rainfamily_rain` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109915/ |
+| `rainfamily_train` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109922/ |
+| `shoefamily_shoe` | margo_heston | Attribution | https://freesound.org/people/margo_heston/sounds/196543/ |
+| `shoefamily_two` | margo_heston | Attribution | https://freesound.org/people/margo_heston/sounds/197016/ |
+
+**This file does not discharge that obligation, and the Aspect 4 audio must
+not ship until the app's own credits screen does.** Creative Commons requires
+the credit to reach the people the work is distributed to — app users, not
+only whoever reads this repository — so each row above has to appear on an
+in-app credits screen listing the sound name, author, licence and a link
+(`CLAUDE.md` → Audio licensing). That screen is the next unchecked item on the
+Phase 1 epic; until it exists, bundling these clips is preparation, not
+shipping.
+
+Every Aspects 1, 2 and 3 clip remains Creative Commons 0, so no attribution is
+outstanding for those three aspects and the credits screen does not block
+them.
+
+Any future `Attribution` clip must be added to the table above as well as to
+the credits screen before it ships.

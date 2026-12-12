@@ -6,7 +6,9 @@
 /// than two, level-matched against its set — are mechanical, and the ones that
 /// decide whether a clip can do its job in an activity belong in the test
 /// suite. Aspect 3's rhythm game is the first to depend on one: a clip that
-/// holds two taps makes every beat land as two.
+/// holds two taps makes every beat land as two. Aspect 4's rhyming pairs
+/// depend on the same kind of claim about a spoken word — one word per clip,
+/// level-matched against the other seven.
 ///
 /// Decoding is delegated to `ffmpeg`, which is why every assertion built on
 /// this helper is guarded by [ffmpegAvailable]: there is no pure-Dart MP3
@@ -157,13 +159,14 @@ double peakDbfs(List<double> samples) {
   return toDbfs(peak);
 }
 
-/// RMS of the loudest 20 ms window of [samples], in dBFS.
+/// RMS of the loudest [windowMs] window of [samples], in dBFS.
 ///
-/// This is the level the Aspect 3 clips are matched on: integrated loudness is
-/// meaningless for a clip under a second (`AUDIO_CREDITS.md` → How these clips
-/// were modified), while a 20 ms window covers the body of a percussive hit.
-double loudest20msDbfs(List<double> samples) {
-  final window = envelopeSampleRate ~/ 50;
+/// Integrated loudness is meaningless for a clip under a second
+/// (`AUDIO_CREDITS.md` → How these clips were modified), so the bundled short
+/// clips are level-matched on the loudest window of a length that suits what
+/// is in them: 20 ms for a percussive hit, 300 ms for a spoken word.
+double loudestWindowDbfs(List<double> samples, double windowMs) {
+  final window = (envelopeSampleRate * windowMs / 1000).round();
   final hop = envelopeSampleRate ~/ 1000;
   if (samples.length < window) return peakDbfs(samples);
   var loudest = 0.0;
@@ -175,6 +178,111 @@ double loudest20msDbfs(List<double> samples) {
     loudest = math.max(loudest, math.sqrt(sum / window));
   }
   return toDbfs(loudest);
+}
+
+/// RMS of the loudest 20 ms window of [samples], in dBFS.
+///
+/// This is the level the Aspect 3 clips are matched on: a 20 ms window covers
+/// the body of a percussive hit.
+double loudest20msDbfs(List<double> samples) =>
+    loudestWindowDbfs(samples, 20);
+
+/// RMS of the loudest 300 ms window of [samples], in dBFS.
+///
+/// This is the level the Aspect 4 spoken words are matched on. A 20 ms window
+/// lands on a single phoneme — a plosive burst in "two" or the vowel in
+/// "star" — so matching on it leaves words of different shapes sounding
+/// uneven; 300 ms covers the whole voiced core of a single-syllable word.
+double loudest300msDbfs(List<double> samples) =>
+    loudestWindowDbfs(samples, 300);
+
+/// Window and hop of the RMS envelope [detectSpeechSegments] runs on, in
+/// milliseconds.
+const double speechWindowMs = 20;
+const double speechHopMs = 5;
+
+/// How far below the clip's loudest window the RMS envelope may fall and
+/// still count as part of the same spoken word, in dB.
+///
+/// A single-syllable word is not level across its phonemes: the /s/ in "star"
+/// and the stop closure in "two" sit far below the vowel. 25 dB keeps those
+/// inside the word while leaving the room floor of the bundled clips — 40 dB
+/// or more below their loudest window — outside it.
+const double speechFloorDb = 25;
+
+/// Two runs of speech closer together than this are the same word.
+///
+/// A stop closure inside a word lasts a few tens of milliseconds, so 150 ms
+/// holds "star" or "frog" together while still separating two words spoken
+/// one after the other.
+const double speechGapMs = 150;
+
+/// One run of audio within [speechFloorDb] of the clip's loudest window.
+class SpeechSegment {
+  const SpeechSegment({required this.startSeconds, required this.endSeconds});
+
+  /// Start of the first window of the run that cleared the floor.
+  final double startSeconds;
+
+  /// Start of the last window of the run that stayed above the floor.
+  final double endSeconds;
+
+  /// How long the run lasts, in seconds.
+  double get durationSeconds => endSeconds - startSeconds;
+
+  @override
+  String toString() => 'speech ${startSeconds.toStringAsFixed(3)}'
+      '-${endSeconds.toStringAsFixed(3)}s';
+}
+
+/// Finds the runs of speech in [samples]: stretches whose 20 ms RMS stays
+/// within [speechFloorDb] of the clip's loudest window, with runs less than
+/// [speechGapMs] apart merged.
+///
+/// [detectHits] answers "how many percussive bursts are in here" against a
+/// fraction of the sample peak, which a word's own consonants trip. This
+/// answers the question Aspect 4 needs instead: does the clip hold exactly one
+/// spoken word, with no second word, no repeat and no silence where the word
+/// should be.
+List<SpeechSegment> detectSpeechSegments(List<double> samples) {
+  final window = (envelopeSampleRate * speechWindowMs / 1000).round();
+  final hop = (envelopeSampleRate * speechHopMs / 1000).round();
+  if (samples.length < window) return const <SpeechSegment>[];
+
+  final times = <double>[];
+  final levels = <double>[];
+  for (var start = 0; start + window <= samples.length; start += hop) {
+    var sum = 0.0;
+    for (var i = start; i < start + window; i++) {
+      sum += samples[i] * samples[i];
+    }
+    times.add(start / envelopeSampleRate);
+    levels.add(math.sqrt(sum / window));
+  }
+
+  var loudest = 0.0;
+  for (final level in levels) {
+    loudest = math.max(loudest, level);
+  }
+  if (loudest <= 0) return const <SpeechSegment>[];
+  final floor = loudest * math.pow(10, -speechFloorDb / 20);
+
+  final segments = <SpeechSegment>[];
+  double? start;
+  var last = 0.0;
+  for (var i = 0; i < levels.length; i++) {
+    if (levels[i] >= floor) {
+      start ??= times[i];
+      last = times[i];
+    } else if (start != null && (times[i] - last) * 1000 > speechGapMs) {
+      segments.add(SpeechSegment(startSeconds: start, endSeconds: last));
+      start = null;
+    }
+  }
+  if (start != null) {
+    segments.add(SpeechSegment(startSeconds: start, endSeconds: last));
+  }
+  return segments;
 }
 
 /// Finds the hits in [samples]: runs of audio reaching [hitPeakFraction] of

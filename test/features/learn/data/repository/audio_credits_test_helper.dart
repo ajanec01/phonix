@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:phonix/features/learn/data/repository/aspect1_sounds.dart';
 import 'package:phonix/features/learn/data/repository/aspect2_sounds.dart';
 import 'package:phonix/features/learn/data/repository/aspect3_sounds.dart';
+import 'package:phonix/features/learn/data/repository/aspect4_sounds.dart';
 
 /// Licence values accepted by `CLAUDE.md` → Audio licensing. Anything else —
 /// including `Attribution NonCommercial` — is a hard fail.
@@ -18,12 +19,13 @@ const Set<String> acceptedLicences = {'Creative Commons 0', 'Attribution'};
 
 /// Every bundled sound map, keyed by the aspect that owns it.
 ///
-/// Aspects 4–7 add their map here as they land, which is what keeps the
+/// Aspects 5–7 add their map here as they land, which is what keeps the
 /// cross-aspect drift guard in `audio_credits_test.dart` complete.
 const Map<String, Map<String, String>> bundledSoundPathsByAspect = {
   'aspect1': aspect1SoundPaths,
   'aspect2': aspect2SoundPaths,
   'aspect3': aspect3SoundPaths,
+  'aspect4': aspect4SoundPaths,
 };
 
 /// One parsed row of the `AUDIO_CREDITS.md` table.
