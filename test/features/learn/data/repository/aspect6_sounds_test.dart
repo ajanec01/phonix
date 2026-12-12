@@ -39,17 +39,71 @@ const double _loudQuietGapDb = 12;
 
 /// Sample-peak ceiling, 0.5 dB under the -1.5 dBFS true-peak ceiling in
 /// `AUDIO_CREDITS.md` so inter-sample peaks above the sample peak still clear
-/// it. Measuring true peak needs oversampling ffmpeg does not expose here.
+/// it. This helper decodes to sample data and so measures sample peak; the
+/// true peak in the record was measured out of band with
+/// `ffmpeg -af aresample=176400,astats`, which is why the margin is here
+/// rather than a second assertion.
 const double _samplePeakCeilingDbfs = -2;
 
 /// Pitch bands the `high` and `low` clips must sit in, and how far apart.
 ///
-/// As encoded the two `high` clips read 1103 Hz and the two `low` clips 167
-/// and 153 Hz — a ratio of 6.6, so the two octaves asserted here leave over a
+/// As encoded the two `high` clips read 1103 Hz and the two `low` clips 165
+/// and 149 Hz — a ratio of 6.7, so the two octaves asserted here leave over a
 /// full octave of margin at each end.
 const double _highPitchMinHz = 900;
 const double _lowPitchMaxHz = 250;
 const double _pitchSeparationRatio = 4;
+
+/// Pitch figures stated in `AUDIO_CREDITS.md` → "How these clips were
+/// modified", to the nearest hertz, for every clip that carries a pitch.
+///
+/// The bands above are what the activity needs; these are what the record
+/// claims. Both are asserted, because a band leaves the quoted figures free
+/// to drift from the files — which is how the stale 167/153 Hz pair above
+/// survived a review.
+const Map<String, double> _recordedPitchHz = {
+  'loud_cheer': 441,
+  'loud_shout': 848,
+  'high_squeal': 1103,
+  'high_squeak': 1103,
+  'low_hum': 165,
+  'low_murmur': 149,
+};
+
+/// Tolerance on [_recordedPitchHz], as a fraction of each figure.
+///
+/// Proportional rather than absolute: the estimator resolves a pitch to one
+/// autocorrelation lag, which is 0.09 Hz at 165 Hz but 4 Hz at 1103 Hz, so a
+/// fixed hertz tolerance would be slack at the bottom and tight at the top.
+const double _pitchTolerance = 0.01;
+
+/// Ratio of the lowest `high` pitch to the highest `low` pitch, as recorded.
+const double _recordedPitchRatio = 6.7;
+
+/// Fraction of frames reading as voiced in each `quiet` clip, as recorded.
+const Map<String, double> _recordedQuietVoicedFraction = {
+  'quiet_shush': 0.10,
+  'quiet_hiss': 0.00,
+};
+
+/// Crest factor — sample peak above the sound's own RMS — of each clip, as
+/// recorded in `AUDIO_CREDITS.md` → "How these clips were modified".
+///
+/// Pinned because `quiet_hiss` is an outlier at 22.3 dB against 4.6–15.2 dB
+/// for the other seven: it carries three transients the rest of the set does
+/// not, which the ear-check has to listen past (they are in the source, not
+/// the edit). If that clip is re-sourced this is the figure that should move.
+const Map<String, double> _recordedCrestDb = {
+  'loud_cheer': 11.1,
+  'loud_shout': 11.7,
+  'quiet_shush': 15.2,
+  'quiet_hiss': 22.3,
+  'high_squeal': 10.3,
+  'high_squeak': 4.6,
+  'low_hum': 10.0,
+  'low_murmur': 10.3,
+};
+const double _crestToleranceDb = 0.5;
 
 /// Bounds on how long one voice sound may last.
 ///
@@ -209,6 +263,33 @@ void main() {
           peakDbfs(decodeMonoSamples(entry.value)),
           lessThanOrEqualTo(_samplePeakCeilingDbfs),
           reason: '${entry.key} peaks too close to full scale',
+        );
+      }
+    });
+
+    test('each clip has the crest factor AUDIO_CREDITS.md records for it', () {
+      // Envelope shape, not level: how far the loudest sample sits above the
+      // sound's own RMS. `quiet_hiss`'s 22.3 dB is the set's one outlier and
+      // the reason the ear-check notes name it, so the figure is pinned here
+      // rather than left as prose.
+      if (!ffmpegAvailable) {
+        markTestSkipped(ffmpegMissingReason);
+        return;
+      }
+      expect(
+        _recordedCrestDb.keys,
+        unorderedEquals(aspect6SoundPaths.keys),
+        reason: 'every clip needs a recorded crest figure',
+      );
+      for (final entry in aspect6SoundPaths.entries) {
+        final samples = decodeMonoSamples(entry.value);
+        final crest = peakDbfs(samples) - soundSegmentRmsDbfs(samples);
+        expect(
+          crest,
+          closeTo(_recordedCrestDb[entry.key]!, _crestToleranceDb),
+          reason: '${entry.key} has a crest of '
+              '${crest.toStringAsFixed(1)} dB, not the '
+              '${_recordedCrestDb[entry.key]} dB AUDIO_CREDITS.md records',
         );
       }
     });
@@ -374,6 +455,49 @@ void main() {
       );
     });
 
+    test('every clip sits at the pitch AUDIO_CREDITS.md records for it', () {
+      // The band assertions above are what the activity needs. This one is
+      // what the record says, so the two cannot drift: change a clip and this
+      // fails until AUDIO_CREDITS.md is changed with it.
+      if (!ffmpegAvailable) {
+        markTestSkipped(ffmpegMissingReason);
+        return;
+      }
+      expect(
+        _recordedPitchHz.keys,
+        unorderedEquals(
+          aspect6SoundPaths.keys.where((k) => !k.startsWith('quiet_')),
+        ),
+        reason: 'every clip that carries a pitch must have a recorded figure',
+      );
+      _recordedPitchHz.forEach((key, recorded) {
+        expect(
+          pitches[key]!.medianHz,
+          closeTo(recorded, recorded * _pitchTolerance),
+          reason: '$key measured ${pitches[key]}, not the $recorded Hz '
+              'AUDIO_CREDITS.md records for it',
+        );
+      });
+    });
+
+    test('the high-to-low ratio is the one AUDIO_CREDITS.md records', () {
+      if (!ffmpegAvailable) {
+        markTestSkipped(ffmpegMissingReason);
+        return;
+      }
+      final highs = pitches.entries
+          .where((e) => e.key.startsWith('high_'))
+          .map((e) => e.value.medianHz!);
+      final lows = pitches.entries
+          .where((e) => e.key.startsWith('low_'))
+          .map((e) => e.value.medianHz!);
+      expect(
+        highs.reduce(math.min) / lows.reduce(math.max),
+        closeTo(_recordedPitchRatio, 0.05),
+        reason: 'AUDIO_CREDITS.md records a ratio of $_recordedPitchRatio',
+      );
+    });
+
     test('the quiet clips are unvoiced breath, so carry no pitch to mishear',
         () {
       // `quiet_shush` and `quiet_hiss` are the framework's "shshshsh" and
@@ -391,6 +515,15 @@ void main() {
           isFalse,
           reason: '$key measured ${pitches[key]}, so it is a voiced sound and '
               'carries a pitch as well as a level',
+        );
+        // The voiced fraction is quoted in AUDIO_CREDITS.md, so pin it here
+        // as well as the gate it has to clear.
+        expect(
+          pitches[key]!.voicedFraction,
+          closeTo(_recordedQuietVoicedFraction[key]!, 0.01),
+          reason: '$key measured ${pitches[key]}, not the '
+              '${_recordedQuietVoicedFraction[key]} fraction '
+              'AUDIO_CREDITS.md records for it',
         );
       }
     });

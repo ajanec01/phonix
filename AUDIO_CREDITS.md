@@ -94,7 +94,7 @@ avoid an edit click, and encoded as a 128 kbps 44.1 kHz MP3.
   pairs 8 dB below the loud one and 8 dB above the quiet one — so neither
   "loud" nor "quiet" is a defensible answer to a high/low question. The
   −14.0 dBFS loud target is about as loud as the pair can go under the
-  −1.5 dBFS true-peak ceiling: `loud_shout` spends 11.6 dB of its level on a
+  −1.5 dBFS true-peak ceiling: `loud_shout` spends 11.7 dB of its level on a
   sharp attack, which leaves it the constraint. The highest sample peak in the
   set is −2.36 dBFS (`loud_shout`) and the highest true peak, measured
   4x oversampled, is −2.36 dBFS — 0.9 dB of margin on the ceiling.
@@ -104,7 +104,9 @@ avoid an edit click, and encoded as a 128 kbps 44.1 kHz MP3.
   fixed window covers a different fraction of each. On these files the 300 ms
   measure lands between 0.3 dB below and 3.7 dB above the sound's own RMS, and
   on the 0.205 s `loud_shout` it cannot be taken at all — the window is longer
-  than the clip, so it falls back to the clip's peak, 11.7 dB up. Had the four
+  than the clip, so it falls back to the clip's peak — 11.7 dB up, which is
+  that clip's crest factor below and the same figure as its attack above. Had
+  the four
   pitch clips been matched on the 300 ms window they would sit 3.4 dB apart on
   the sound's own RMS, and 4.7 dB apart had they been matched on the 20 ms one.
   The levels above are therefore the RMS of **the sound's own extent** — the
@@ -124,10 +126,37 @@ avoid an edit click, and encoded as a 128 kbps 44.1 kHz MP3.
   voiced), which is what keeps them out of the high/low question. For the
   record the `loud` pair measures 441 Hz (`loud_cheer`) and 848 Hz
   (`loud_shout`), between the two pitch bands rather than inside either.
-  `aspect6_sounds_test.dart` asserts the three level targets, the 0.5 dB
-  within-pair spread, the loud-to-quiet gap, the peak ceiling, the pitch bands
-  and their separation against the bundled files, so none of these figures can
-  drift from them.
+
+  Envelope shape differs across the set as well. Measured as crest factor —
+  the loudest sample above the sound's own RMS — the eight read 11.1 and
+  11.7 dB (`loud_*`), 15.2 and 22.3 dB (`quiet_*`), 10.3 and 4.6 dB
+  (`high_*`) and 10.0 and 10.3 dB (`low_*`). `quiet_hiss`'s 22.3 dB is the
+  outlier, and the ear-check note below says what to listen for.
+
+  `aspect6_sounds_test.dart` asserts the following against the bundled files,
+  each to its own tolerance: the three level targets (±1 dB), the 0.5 dB
+  within-pair spread, the ≥12 dB loud-to-quiet gap, the −2 dBFS sample peak
+  ceiling, the pitch bands (≥900 Hz, ≤250 Hz, ≥4x apart), and the per-clip
+  pitch, voiced-fraction, ratio and crest figures quoted above (±1% of each
+  pitch, ±0.05 on the ratio, ±0.5 dB on each crest). Those tolerances are what
+  the figures are pinned to, which is not always the precision they are quoted
+  at: the levels table's "As encoded" column reads to 0.01 dB but is asserted
+  only within 1 dB of its target, so a clip re-levelled to −14.5 dBFS would
+  pass while the table still said −14.02. The pitch, ratio and crest figures
+  are pinned tightly enough that re-sourcing or re-levelling a clip fails the
+  suite until this section is updated with it.
+
+  Two sets of figures in this section are **not** asserted, and are
+  measurements for context rather than claims a test defends: the 20 ms and
+  300 ms comparisons against Aspects 1–4 above, and the true peak. (The
+  11.7 dB 300 ms fallback is pinned, because for a clip shorter than the
+  window that measure returns the clip's peak, which makes the figure
+  `loud_shout`'s crest factor.) True peak needs oversampling, which this
+  project's test helper does not do — it decodes to sample data, so it
+  measures sample peak, and the −2 dBFS ceiling it asserts is set 0.5 dB
+  under the −1.5 dBFS true-peak ceiling to cover the difference. The
+  4x-oversampled figure above was taken out of band with
+  `ffmpeg -af aresample=176400,astats`.
 
 Per `CLAUDE.md` → Audio licensing, **modification does not remove a licence
 obligation or make a clip ours.** Creative Commons 0 still forbids claiming
@@ -324,7 +353,7 @@ humming, woohoo and shout returned a usable candidate for every feature, so the
 `"Attribution"` search was never needed and was not run as a fallback for any of
 these eight.
 
-Four further notes for whoever ear-checks these, and for review:
+Five further notes for whoever ear-checks these, and for review:
 
 - **`avg_rating:[3 TO *]` is a weaker filter than it looks.** Freesound indexes
   `avg_rating` on a 0–10 scale, not the 0–5 the API returns, so the filter
@@ -334,6 +363,18 @@ Four further notes for whoever ear-checks these, and for review:
   selecting: the eight chosen clips carry 3.9–5.0 stars from 4–51 raters and
   161–5158 downloads each. This also means the Aspect 4 note above, which reads
   the filter as a 3-stars-out-of-5 gate, overstates what it excluded.
+- **`quiet_hiss` has three transients in it — listen for clicks.** A steady
+  fricative should have an even envelope, and this one does not: on a 20 ms
+  window it spikes to −7.7 dBFS at 0.20 s, −11.2 at 0.30 s and −11.5 at
+  0.38 s, where the rest of the clip peaks −14 to −19 dBFS. That is a crest of
+  22.3 dB against its own level, where the other seven clips run 4.6–15.2 dB.
+  The same spikes are in the source preview at the same times, so they are the
+  recording's character rather than something the trim or the re-level
+  introduced — but an agent cannot tell a breath catch from a mouth click or a
+  decode artefact, and only one of those is acceptable in a clip a child hears
+  on repeat. **If they read as clicks, re-source the clip rather than keep
+  it**; editing the spikes out would be a third pass over already
+  double-encoded audio.
 - **Provenance is thinnest on `high_squeak`** (5.0 stars, but from only 4 raters
   and 161 downloads). It was taken from inside Reitanna's 1,146-clip CC0 vocal
   library — a long-established uploader whose pack is the reason this aspect
