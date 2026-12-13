@@ -74,6 +74,7 @@ flutter:
     - assets/sounds/aspect2/
     - assets/sounds/aspect3/
     - assets/sounds/aspect4/
+    - assets/sounds/aspect5/
     - assets/sounds/aspect6/
 
   # An image asset can refer to one or more resolution-specific "variants", see

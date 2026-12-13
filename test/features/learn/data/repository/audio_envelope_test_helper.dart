@@ -16,13 +16,32 @@
 /// Decoding is delegated to `ffmpeg`, which is why every assertion built on
 /// this helper is guarded by [ffmpegAvailable]: there is no pure-Dart MP3
 /// decoder in this project's dependencies, and adding a native one to run a
-/// handful of assertions would cost more than it buys. The GitHub-hosted
-/// Ubuntu runner image ships ffmpeg, so these checks do run in CI, and a local
-/// run without it skips them with a message rather than failing. Nothing in
-/// `.github/workflows/ci.yml` installs ffmpeg yet, though, so if that image
-/// ever drops it the guards would skip in CI without failing — adding
-/// `ffmpeg -version || sudo apt-get install -y ffmpeg` to the workflow is what
-/// closes that gap.
+/// handful of assertions would cost more than it buys. A local run without
+/// ffmpeg skips them with a message rather than failing.
+///
+/// **The GitHub-hosted Ubuntu runner image does not ship ffmpeg**, contrary to
+/// what this comment claimed until Aspect 5 was sourced. So every assertion
+/// built on this helper is skipping in CI while the run reports green: the
+/// one-hit guard on Aspect 3, the one-word and level-match guards on Aspects 4
+/// and 5, the level and pitch guards on Aspect 6. This is the failure mode a
+/// guard like this has to be checked for rather than assumed, and it was
+/// checked by reading a CI log, not by reasoning about the image.
+///
+/// `phonix-pipeline.yml` installs ffmpeg in all five of its jobs and says in
+/// as many words that it is not preinstalled, so `.github/workflows/ci.yml` is
+/// the outlier. Adding the same two lines to its `analyze-and-test` job is
+/// what closes the gap:
+///
+/// ```yaml
+/// - name: Install ffmpeg
+///   run: |
+///     sudo apt-get update -qq
+///     sudo apt-get install -y --no-install-recommends ffmpeg
+/// ```
+///
+/// That edit is outstanding. It is not in the pull request that found the
+/// problem because the agent's token is not granted GitHub's `workflows`
+/// permission and cannot push a change under `.github/workflows/`.
 library;
 
 import 'dart:io';
