@@ -20,12 +20,28 @@
 /// ffmpeg skips them with a message rather than failing.
 ///
 /// **The GitHub-hosted Ubuntu runner image does not ship ffmpeg**, contrary to
-/// what this comment claimed until Aspect 5 landed, so until then every
-/// assertion built on this helper skipped in CI while the run still reported
-/// green — the failure mode a guard like this has to be checked for rather
-/// than assumed. `.github/workflows/ci.yml` now installs ffmpeg, as the five
-/// `phonix-pipeline.yml` jobs already did, so removing that step puts the
-/// checks back to skipping silently.
+/// what this comment claimed until Aspect 5 was sourced. So every assertion
+/// built on this helper is skipping in CI while the run reports green: the
+/// one-hit guard on Aspect 3, the one-word and level-match guards on Aspects 4
+/// and 5, the level and pitch guards on Aspect 6. This is the failure mode a
+/// guard like this has to be checked for rather than assumed, and it was
+/// checked by reading a CI log, not by reasoning about the image.
+///
+/// `phonix-pipeline.yml` installs ffmpeg in all five of its jobs and says in
+/// as many words that it is not preinstalled, so `.github/workflows/ci.yml` is
+/// the outlier. Adding the same two lines to its `analyze-and-test` job is
+/// what closes the gap:
+///
+/// ```yaml
+/// - name: Install ffmpeg
+///   run: |
+///     sudo apt-get update -qq
+///     sudo apt-get install -y --no-install-recommends ffmpeg
+/// ```
+///
+/// That edit is outstanding. It is not in the pull request that found the
+/// problem because the agent's token is not granted GitHub's `workflows`
+/// permission and cannot push a change under `.github/workflows/`.
 library;
 
 import 'dart:io';
