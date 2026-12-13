@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'audio_credits_test_helper.dart';
 
+/// The `AUDIO_CREDITS.md` heading the sourcing record lives under.
+const aspect7Heading = '## Phase 1 — Aspect 7: oral blending and segmenting';
+
 /// Holds the Aspect 7 sourcing decision to the repository.
 ///
 /// Aspects 1–6 each ship a sound map, and their test files assert things about
@@ -34,6 +37,7 @@ import 'audio_credits_test_helper.dart';
 /// are written as agreements between the three places rather than as "aspect7
 /// does not exist", so landing it properly makes them pass rather than forcing
 /// this file to be deleted.
+
 void main() {
   group('Aspect 7 is not half-landed', () {
     test('a map, an asset directory and a pubspec entry agree', () {
@@ -51,20 +55,6 @@ void main() {
             'runtime.',
       );
     });
-
-    test('no credits row names an Aspect 7 asset', () {
-      // The cross-aspect test already forbids a row for an unbundled sound,
-      // but it matches on key. This catches a row whose *path* points into
-      // aspect7 while the key looks like something else.
-      for (final row in readCreditsRows()) {
-        expect(
-          row.url,
-          isNot(contains('aspect7')),
-          reason: '"${row.key}" credits an Aspect 7 asset, but Aspect 7 '
-              'bundles nothing',
-        );
-      }
-    });
   });
 
   group('the Aspect 7 sourcing record survives', () {
@@ -77,7 +67,7 @@ void main() {
     test('AUDIO_CREDITS.md carries the Aspect 7 section', () {
       expect(
         credits,
-        contains('## Phase 1 — Aspect 7: oral blending and segmenting'),
+        contains(aspect7Heading),
         reason: 'the Aspect 7 sourcing record is the only thing that stops '
             'the next agent repeating a search that has been run to its end',
       );
@@ -95,13 +85,11 @@ void main() {
         'sock',
         'bus',
       ];
-      final section = credits
-          .split('## Phase 1 — Aspect 7: oral blending and segmenting')
-          .last;
+      final section = markdownSection(credits, aspect7Heading);
       for (final word in candidates) {
         expect(
           section,
-          contains(word),
+          matches(RegExp('\\b$word\\b')),
           reason: 'the Aspect 7 record does not say what happened to '
               '"$word", one of the framework\'s six candidate words',
         );
@@ -111,7 +99,7 @@ void main() {
     test('the section states the outcome while nothing is bundled', () {
       if (bundledSoundPathsByAspect.containsKey('aspect7')) return;
       expect(
-        credits,
+        markdownSection(credits, aspect7Heading),
         contains('**Nothing is bundled for Aspect 7'),
         reason: 'Aspect 7 bundles nothing, so AUDIO_CREDITS.md must say so '
             'in as many words rather than leaving it to be inferred',

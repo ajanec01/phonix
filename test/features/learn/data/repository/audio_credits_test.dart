@@ -196,6 +196,49 @@ More prose.
     });
   });
 
+  group('markdownSection', () {
+    const markdown = '''
+# Credits
+
+## Aspect 6
+
+### A subsection
+
+Aspect 6 prose.
+
+## Aspect 7
+
+Aspect 7 prose.
+
+### A subsection of Aspect 7
+
+More Aspect 7 prose.
+
+## Later section
+
+Aspect 7 is mentioned again here.
+''';
+
+    test('stops at the next top-level heading', () {
+      final section = markdownSection(markdown, '## Aspect 7');
+      expect(section, contains('Aspect 7 prose.'));
+      expect(section, contains('### A subsection of Aspect 7'));
+      expect(section, isNot(contains('mentioned again')));
+      expect(section, isNot(contains('Aspect 6 prose.')));
+    });
+
+    test('runs to the end of the document for a final section', () {
+      expect(
+        markdownSection(markdown, '## Later section'),
+        contains('mentioned again'),
+      );
+    });
+
+    test('returns the empty string for a heading the document lacks', () {
+      expect(markdownSection(markdown, '## Aspect 8'), isEmpty);
+    });
+  });
+
   group('viewLayerImportersOf', () {
     test('finds nothing for a file no view layer references', () {
       expect(viewLayerImportersOf('definitely_not_a_real_file.dart'), isEmpty);

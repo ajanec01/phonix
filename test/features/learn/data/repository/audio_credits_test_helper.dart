@@ -176,3 +176,20 @@ List<String> declaredSoundAssetDirs() {
   dirs.sort();
   return dirs;
 }
+
+/// The body of the `## ` section introduced by [heading], or `''` if the
+/// document has no such heading.
+///
+/// The slice stops at the next `## ` heading, so `### ` subsections stay in.
+/// Bounding it is what makes a "this section says X" assertion mean the
+/// section rather than the rest of the file: `AUDIO_CREDITS.md` ends with a
+/// CC-BY attribution table that names several of the same words an earlier
+/// section discusses, so an unbounded "everything after the heading" slice is
+/// satisfied by a match far below it.
+String markdownSection(String markdown, String heading) {
+  final start = markdown.indexOf(heading);
+  if (start < 0) return '';
+  final body = markdown.substring(start + heading.length);
+  final nextHeading = RegExp(r'^## ', multiLine: true).firstMatch(body);
+  return nextHeading == null ? body : body.substring(0, nextHeading.start);
+}
