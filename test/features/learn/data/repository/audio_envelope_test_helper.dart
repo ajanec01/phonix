@@ -16,13 +16,16 @@
 /// Decoding is delegated to `ffmpeg`, which is why every assertion built on
 /// this helper is guarded by [ffmpegAvailable]: there is no pure-Dart MP3
 /// decoder in this project's dependencies, and adding a native one to run a
-/// handful of assertions would cost more than it buys. The GitHub-hosted
-/// Ubuntu runner image ships ffmpeg, so these checks do run in CI, and a local
-/// run without it skips them with a message rather than failing. Nothing in
-/// `.github/workflows/ci.yml` installs ffmpeg yet, though, so if that image
-/// ever drops it the guards would skip in CI without failing — adding
-/// `ffmpeg -version || sudo apt-get install -y ffmpeg` to the workflow is what
-/// closes that gap.
+/// handful of assertions would cost more than it buys. A local run without
+/// ffmpeg skips them with a message rather than failing.
+///
+/// **The GitHub-hosted Ubuntu runner image does not ship ffmpeg**, contrary to
+/// what this comment claimed until Aspect 5 landed, so until then every
+/// assertion built on this helper skipped in CI while the run still reported
+/// green — the failure mode a guard like this has to be checked for rather
+/// than assumed. `.github/workflows/ci.yml` now installs ffmpeg, as the five
+/// `phonix-pipeline.yml` jobs already did, so removing that step puts the
+/// checks back to skipping silently.
 library;
 
 import 'dart:io';
