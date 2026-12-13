@@ -11,7 +11,7 @@ The accepted licences are `Creative Commons 0` and `Attribution`;
 The tests under `test/features/learn/data/repository/` assert that every bundled
 sound has a row here, that every row's licence is an accepted one, and that no
 row here is credited to a sound that is not bundled, so the bundle and this file
-cannot drift apart as Aspects 5 and 7 land.
+cannot drift apart as Aspect 7 lands.
 
 ## Ear-check
 
@@ -71,6 +71,28 @@ avoid an edit click, and encoded as a 128 kbps 44.1 kHz MP3.
   originals are WAV. Re-encoding a preview at 128 kbps codes the clip twice,
   which matters less for a 0.8 s spoken word than for music, but whoever
   ear-checks these should listen for coding artefacts as well as for the word.
+- **Aspect 5** — trimmed and level-matched on exactly Aspect 4's rule, because
+  the clips are the same thing: one adult voice saying one word. The cut starts
+  30 ms before the word's onset and ends 60 ms after its last audio 35 dB below
+  the clip's loudest 20 ms window; the fade-in is half the silence ahead of the
+  word (capped at 15 ms) and the 40 ms fade-out sits inside the trailing pad.
+  All sixteen are matched to **−17.5 dBFS** on the RMS of their loudest 300 ms
+  window — Aspect 4's target and Aspect 4's measure — so a word in Odd One Out
+  is no louder than a word in Rhyming Pairs. As encoded they land within
+  0.04 dB of each other, the loudest sample peak is −2.85 dBFS
+  (`bgroup_butterfly`) and the 4x-oversampled true peak is the same −2.85 dBFS,
+  1.35 dB under the −1.5 dBFS ceiling. On Aspect 3's 20 ms measure they span
+  −16.51 to −11.99 dBFS, which is Aspect 4's phoneme-dependent spread again
+  rather than a difference between the sets. Source audio is the hq MP3
+  preview, as for Aspect 4, so the same double-encoding caveat applies.
+
+  **For this set the level match is not only about evenness.** Odd One Out asks
+  the child to pick one word out of four by its first sound, so a difference
+  that tracks the odd word is a way to answer without listening for the sound.
+  One level across all sixteen is what stops loudness being that difference,
+  and `aspect5_sounds_test.dart` asserts the target, a 0.5 dB spread and the
+  −2 dBFS sample-peak ceiling against the bundled files.
+
 - **Aspect 6** — trimmed to the one vocalisation, on Aspect 4's rule: the cut
   starts 30 ms before the sound's onset and ends 60 ms after its last audio
   25 dB below the clip's loudest 20 ms window, the fade-in is half the silence
@@ -312,6 +334,169 @@ Two consequences, both deliberate and both open to being overruled:
    from an anonymous one-off upload. Flagged here and in the pull request
    rather than quietly widened.
 
+## Phase 1 — Aspect 5: alliteration groups
+
+Used by the *Odd One Out* activity, where the child hears four words — three
+beginning with the same sound, one not — and picks the odd one. Every clip is
+one adult voice saying one word, so these are spoken-word recordings rather
+than sound effects. Keys are composite — `<phoneme>group_<word>` — so a group's
+four words share a key prefix while the map stays flat.
+
+**Odd One Out is the framework's activity applied to a different aspect.**
+Letters and Sounds names "Odd one out" under Aspect 4, where the odd word is
+the one that does not *rhyme*; what the app's Aspect 5 screen does is run it on
+the sound at the *start* of the word, which is Aspect 5's own skill —
+"listen to sounds at the beginning of words and hear the differences between
+them". So the activity's shape comes from the Aspect 4 pages and its word sets
+from the Aspect 5 ones. Looking for "Odd one out" in the Aspect 5 pages will
+not find it.
+
+| Key | Sound | Freesound ID | Author | Sound URL | Licence | Ear-checked |
+|---|---|---|---|---|---|---|
+| `kgroup_cow` | cow.wav | 109870 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109870/ | Attribution | pending |
+| `kgroup_key` | key.wav | 109894 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109894/ | Attribution | pending |
+| `kgroup_king` | king.wav | 109895 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109895/ | Attribution | pending |
+| `kgroup_egg` | egg.wav | 109875 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109875/ | Attribution | pending |
+| `lgroup_lion` | lion.wav | 109898 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109898/ | Attribution | pending |
+| `lgroup_leaf` | leaf.wav | 109896 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109896/ | Attribution | pending |
+| `lgroup_lemon` | lemon.wav | 109897 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109897/ | Attribution | pending |
+| `lgroup_fire` | fire.wav | 109877 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109877/ | Attribution | pending |
+| `bgroup_bear` | bear.wav | 109865 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109865/ | Attribution | pending |
+| `bgroup_boat` | boat.wav | 109866 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109866/ | Attribution | pending |
+| `bgroup_butterfly` | butterfly.wav | 109867 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109867/ | Attribution | pending |
+| `bgroup_juice` | juice.wav | 109892 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109892/ | Attribution | pending |
+| `hgroup_horse` | horse.wav | 109885 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109885/ | Attribution | pending |
+| `hgroup_helicopter` | helicopter.wav | 109884 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109884/ | Attribution | pending |
+| `hgroup_hammer` | hammer.wav | 109883 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109883/ | Attribution | pending |
+| `hgroup_mouse` | mouse.wav | 109900 | tim.kahn | https://freesound.org/people/tim.kahn/sounds/109900/ | Attribution | pending |
+
+The groups, and which word is the odd one out:
+
+| Group | Shares the sound | Odd one out | From the framework |
+|---|---|---|---|
+| `kgroup` | /k/ — cow, key, king | egg | *cup, cow, candle, car* — "Digging for treasure" |
+| `lgroup` | /l/ — lion, leaf, lemon | fire | *a lion, a lizard, a leopard, a llama* — "Bertha goes to the zoo" |
+| `bgroup` | /b/ — bear, boat, butterfly | juice | *a big brown bear* — "Tony the Train's busy day"; *banana, bumble bee and bug* — "Silly soup" |
+| `hgroup` | /h/ — horse, helicopter, hammer | mouse | — |
+
+Those activities are on pages 36, 37 and 38 of
+`docs/Letters_and_Sounds_-_DFES-00281-2007.pdf` as a PDF reader counts them;
+the page numbers printed on the pages themselves run four or five lower.
+
+Cut windows, against each source preview: `kgroup_cow` 0.000–0.796 s,
+`kgroup_key` 0.085–0.862 s, `kgroup_king` 0.013–0.765 s, `kgroup_egg`
+0.000–0.725 s, `lgroup_lion` 0.000–1.010 s, `lgroup_leaf` 0.000–0.814 s,
+`lgroup_lemon` 0.000–0.931 s, `lgroup_fire` 0.050–1.083 s, `bgroup_bear`
+0.036–0.737 s, `bgroup_boat` 0.016–0.648 s, `bgroup_butterfly` 0.015–1.035 s,
+`bgroup_juice` 0.000–0.888 s, `hgroup_horse` 0.036–0.905 s,
+`hgroup_helicopter` 0.058–1.278 s, `hgroup_hammer` 0.059–0.886 s,
+`hgroup_mouse` 0.003–1.037 s. Six clips start at the head of their source file,
+which already begins at or close to the word, so their fade-ins are shorter
+than 15 ms: `kgroup_cow` 12.5, `kgroup_egg` 8, `lgroup_leaf` 9,
+`lgroup_lemon` 14, `bgroup_juice` 6.5 and `lgroup_lion` a single sample.
+`lgroup_lion` is the only clip where that leaves anything to hide, and its
+first 3 ms sits 37.9 dB below the clip's own level, where the other fifteen are
+54.7–66.5 dB down.
+
+### Why these four groups, and these four odd words
+
+Three of the sixteen words come straight from the framework's own alliterative
+material (`cow`, `lion`, `bear`); the rest fill in around them, and they have
+to. The framework's three same-initial-sound sets name thirteen distinct words
+— *cup, cow, candle, car*; *lion, lizard, leopard, llama, lobster*; *cat, cap,
+cup, cot, comb* — and only four of the thirteen exist as an isolated
+spoken-noun recording anywhere on Freesound: `cow`, `car` and `lion` in
+tim.kahn's voice, and `comb` in margo_heston's. Of those four, `car` is already
+bundled as Aspect 4's `carfamily_car` and bundling one recording twice is a
+waste this file's tests now forbid, and `comb` is the second speaker, which
+would break the one-voice rule this set depends on (see 4 below). `cow` and
+`lion` are what is left.
+
+So the framework's **initial sounds** are kept and the words around them
+replaced, which is what Aspect 5 actually teaches: /k/ and /l/ are two of the
+four groups, and each still holds three picturable nouns beginning with that
+sound.
+
+Every one of the sixteen is a concrete, picturable noun, because epic Milestone
+1.5 needs a matching image for each.
+
+The odd words were chosen under four constraints, not just "a different sound":
+
+1. **Not a confusable pair with the group's sound.** /b/–/d/, /r/–/l/, /m/–/n/,
+   /k/–/g/, /s/–/ʃ/ and /f/–/θ/ are the contrasts a four-year-old gets wrong
+   because they are genuinely close, so none of them is used as the difference
+   the activity turns on. The four pairs here are /k/ against a vowel, /l/
+   against /f/, /b/ against /dʒ/ and /h/ against /m/.
+2. **The odd word must not contain the group's sound anywhere.** This ruled out
+   `zebra` and `rabbit` as the /b/ group's odd word — both hold a /b/ in the
+   middle, and a child still learning to isolate the *first* sound of a word
+   can hear it.
+3. **The odd word must not be the long one or the short one.** Spoken for, and
+   the three words that share the group's sound either side of it:
+   `kgroup` key 0.519 s < **egg 0.544 s** < king 0.569 s < cow 0.584 s;
+   `lgroup` leaf 0.659 s < **fire 0.718 s** < lemon 0.748 s < lion 0.813 s;
+   `bgroup` boat 0.474 s < bear 0.529 s < **juice 0.758 s** < butterfly 0.838 s;
+   `hgroup` hammer 0.614 s < horse 0.713 s < **mouse 0.873 s** <
+   helicopter 1.003 s. `aspect5_sounds_test.dart` asserts this on the bundled
+   files, measuring how long the word is actually spoken for. Two clips are
+   marginally outside their group's range of *file* lengths —
+   `kgroup_egg` is 28 ms shorter than the shortest of its group and
+   `lgroup_fire` 23 ms longer than the longest of its — but a file length is
+   the word plus a fixed pad of silence, so what differs there is inaudible.
+4. **One voice, with no exception for the odd word.** All sixteen are the same
+   speaker from one pack, so no group changes voice on the word that is the
+   answer. Aspect 4 could not manage this across four rhyme families and says
+   so; for Odd One Out it is not a nicety, because a voice change *is* the
+   answer. It is also why no clip here was taken from margo_heston's sets,
+   which supply Aspect 4's fourth family.
+
+One rejected candidate is worth recording, because it was rejected by a
+measurement rather than by judgement. `fork` was the /b/ group's first odd
+word, and its cut read as **two** words rather than one. That is not a defect
+in the cut: "fork" ends in a 170 ms stop closure before its /k/ release, and
+170 ms is longer than the 150 ms gap the one-word guard treats as a word
+boundary, so a single word measures as two. The word was replaced rather than
+the guard loosened — loosening it would weaken the same check on Aspect 4's
+eight clips and on every spoken-word clip the app bundles later.
+
+### Why all sixteen Aspect 5 clips are Attribution, not CC0
+
+`CLAUDE.md` requires CC0 to be searched first for every sound, and it was: a
+`license:"Creative Commons 0" avg_rating:[3 TO *]` search was run for each of
+the sixteen words before the `license:"Attribution"` one, as two sequential
+queries. **The CC0 result is the same as Aspect 4's, now confirmed over a
+second, larger set of words.** Every CC0 hit is a sound effect of the thing
+rather than anyone saying it: a moo for "cow", keys jingling for "key",
+hammering for "hammer", a lion's roar for "lion", a lemon being squeezed for
+"lemon". Two further probes found nothing either — `tag:speech`, `tag:voice`,
+`tag:spoken-word` and `tag:word` under CC0 for these words return 0–2 hits,
+none of them the word, and searching the site's largest CC0 voice library
+(Reitanna's 1,146 clips) for all sixteen words returns nothing at all for
+twelve of them, and for the other four eggshells *cracking* ("egg"), mouse
+*clicks* ("mouse"), a cat's meow ("lion") and an animal-noise imitation
+("cow") — no spoken noun among them. Freesound's only isolated English noun recordings
+remain the two Attribution 4.0 sets named under Aspect 4.
+
+So all sixteen come from **tim.kahn's 78-word alphabet pack** (pack 6960), one
+American adult female voice, purpose-recorded "for each letter of the
+alphabet". Two things follow:
+
+- **The whole set is one voice, which Aspect 4's is not.** That is the right
+  way round: Aspect 4 wanted eight words in four rhyming pairs and the pack
+  holds one word per letter, so a fourth pair had to come from elsewhere;
+  Aspect 5 wants sixteen words grouped by *initial* sound, which is exactly how
+  an alphabet pack is organised. Nothing about Aspect 5 is split across
+  speakers.
+- **`avg_rating:[3 TO *]` again did not do the selecting.** Six of the sixteen
+  (`key`, `lemon`, `horse`, `helicopter`, `hammer`, `mouse`) are unrated and
+  would be excluded by the filter as written; the other ten carry 3.0–5.0 from
+  1–5 raters, and all sixteen have 108–468 downloads. As under Aspect 4, they
+  were taken from inside a described, purpose-recorded pack by a long-
+  established uploader, which is the provenance `CLAUDE.md` asks for, rather
+  than from an anonymous one-off upload. Flagged here and in the pull request
+  rather than quietly widened. (See also the Aspect 6 note below: the filter
+  indexes a 0–10 scale, so it is weaker than it looks in either direction.)
+
 ## Phase 1 — Aspect 6: voice sounds
 
 Used by the Letters and Sounds Aspect 6 (Voice Sounds) activity, where the child
@@ -396,7 +581,8 @@ Five further notes for whoever ear-checks these, and for review:
 
 ## Clips requiring in-app attribution (CC-BY)
 
-The eight Aspect 4 spoken words are Creative Commons **Attribution** 4.0:
+The eight Aspect 4 spoken words and the sixteen Aspect 5 ones are Creative
+Commons **Attribution** 4.0 — twenty-four rows, from two uploaders:
 
 | Key | Author | Licence | Link |
 |---|---|---|---|
@@ -408,19 +594,37 @@ The eight Aspect 4 spoken words are Creative Commons **Attribution** 4.0:
 | `rainfamily_train` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109922/ |
 | `shoefamily_shoe` | margo_heston | Attribution | https://freesound.org/people/margo_heston/sounds/196543/ |
 | `shoefamily_two` | margo_heston | Attribution | https://freesound.org/people/margo_heston/sounds/197016/ |
+| `kgroup_cow` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109870/ |
+| `kgroup_key` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109894/ |
+| `kgroup_king` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109895/ |
+| `kgroup_egg` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109875/ |
+| `lgroup_lion` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109898/ |
+| `lgroup_leaf` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109896/ |
+| `lgroup_lemon` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109897/ |
+| `lgroup_fire` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109877/ |
+| `bgroup_bear` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109865/ |
+| `bgroup_boat` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109866/ |
+| `bgroup_butterfly` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109867/ |
+| `bgroup_juice` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109892/ |
+| `hgroup_horse` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109885/ |
+| `hgroup_helicopter` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109884/ |
+| `hgroup_hammer` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109883/ |
+| `hgroup_mouse` | tim.kahn | Attribution | https://freesound.org/people/tim.kahn/sounds/109900/ |
 
-**This file does not discharge that obligation, and the Aspect 4 audio must
-not ship until the app's own credits screen does.** Creative Commons requires
-the credit to reach the people the work is distributed to — app users, not
-only whoever reads this repository — so each row above has to appear on an
-in-app credits screen listing the sound name, author, licence and a link
-(`CLAUDE.md` → Audio licensing). That screen is the next unchecked item on the
-Phase 1 epic; until it exists, bundling these clips is preparation, not
+**This file does not discharge that obligation, and the Aspect 4 and Aspect 5
+audio must not ship until the app's own credits screen does.** Creative
+Commons requires the credit to reach the people the work is distributed to —
+app users, not only whoever reads this repository — so each row above has to
+appear on an in-app credits screen listing the sound name, author, licence and
+a link (`CLAUDE.md` → Audio licensing). That screen is the next unchecked item
+on the Phase 1 epic; until it exists, bundling these clips is preparation, not
 shipping.
 
 Every Aspects 1, 2, 3 and 6 clip remains Creative Commons 0, so no attribution
 is outstanding for those four aspects and the credits screen does not block
-them.
+them. Twenty-two of the twenty-four rows above are tim.kahn's and two are
+margo_heston's, so the screen can group them by uploader if it wants to, but
+each sound still needs its own name and link.
 
 Any future `Attribution` clip must be added to the table above as well as to
 the credits screen before it ships.
