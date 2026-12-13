@@ -9,9 +9,12 @@ All clips are sourced from the [Freesound API](https://freesound.org/apiv2/).
 The accepted licences are `Creative Commons 0` and `Attribution`;
 `Attribution NonCommercial` and anything else are rejected.
 The tests under `test/features/learn/data/repository/` assert that every bundled
-sound has a row here, that every row's licence is an accepted one, and that no
-row here is credited to a sound that is not bundled, so the bundle and this file
-cannot drift apart as Aspect 7 lands.
+sound has a row here, that every row's licence is an accepted one, that no row
+here is credited to a sound that is not bundled, and that no audio file is
+bundled which no aspect claims, so the bundle and this file cannot drift apart.
+
+Aspects 1–6 are sourced. **Aspect 7 is not, and cannot be from Freesound** — see
+*Phase 1 — Aspect 7* below for the search and the reasons.
 
 ## Ear-check
 
@@ -578,6 +581,210 @@ Five further notes for whoever ear-checks these, and for review:
   in its source; both were re-levelled to this set's targets, so neither ships
   at the loudness its name suggests. The ear-check should judge the clip as
   bundled.
+
+## Phase 1 — Aspect 7: oral blending and segmenting
+
+**Nothing is bundled for Aspect 7, and no `aspect7SoundPaths` map exists.**
+Freesound cannot supply isolated-phoneme audio under a licence `CLAUDE.md`
+accepts. This section is the record of that search so it is not repeated
+blindly; the Phase 1 epic's Aspect 7 item stays unticked.
+
+Aspect 7 is the one Phase 1 aspect whose clips are not sounds or words but
+*parts* of words. The Oral Blending activity plays a word's phonemes one at a
+time and then the whole word — the framework's "Which one?" game, where the
+sound-talking toy "sound-talks the word, leaving a short gap between each
+sound" (p.43 as printed). That makes an isolated phoneme the unit, and a
+phoneme is not a Freesound category.
+
+### What the framework requires of a phoneme clip
+
+Three rules, all from the Aspect 7 pages, and each one of them is a hard reject
+rather than a preference:
+
+- **Single-syllable words only** (p.42): *Use only single-syllable words for
+  oral blending.*
+- **No adjacent consonants** (p.45): *Avoid using words with adjacent
+  consonants (e.g. 'sp' as in 'spoon')*.
+- **No trailing 'uh'** (p.45): *It is very important to enunciate the phonemes
+  very clearly and not to add an 'uh' to some (e.g. 'ssssssss' and not 'suh',
+  'mmmmmmmm' and not 'muh').*
+
+The third is what the search turns on. A letter *name* ("ess", "pee") and a
+consonant-plus-vowel syllable ("suh", "puh") are both the wrong unit, and both
+are what Freesound actually holds.
+
+### The words and phonemes searched
+
+The framework's own three-phoneme candidates (p.43): *leaf, sheep, soap, fish,
+sock, bus*. Between them they need twelve distinct phonemes, and every one was
+searched — CC0 first, then `Attribution`, as two sequential queries per
+`CLAUDE.md` → Audio licensing:
+
+| Phoneme | Needed by | CC0 result | `Attribution` result |
+|---|---|---|---|
+| /l/ | leaf | `[la ala]` only (see below) | none |
+| /ee/ | leaf, sheep | clean vowel `[i]` | none |
+| /f/ | leaf | `[fa afa]` only | none |
+| /sh/ | sheep, fish | `[ʃa aʃa]` only | shushes, not /ʃ/ |
+| /p/ | sheep, soap | `[pa apa]` only | none |
+| /s/ | soap, sock, bus | `[sa asa]` only | none |
+| /oa/ | soap | **nothing at all** — no /əʊ/ clip exists | none |
+| /i/ | fish | clean vowel `[ɪ]` | none |
+| /o/ | sock | clean vowel `[ɒ]` | none |
+| /k/ | sock | `[ka aka]` only | aspirated `kh`, Indian-accent |
+| /b/ | bus | `[ba aba]` only | none |
+| /u/ | bus | clean vowel `[ʌ]` | none |
+
+So six of the twelve are available as clean, isolated sounds, and all six are
+**vowels**. Not one consonant is. A three-phoneme word needs at least two
+consonants, so none of the six candidate words can be assembled — against an
+acceptance criterion that asks for four.
+
+### Every source considered, and why each was rejected
+
+Searched by tag (`tag:phoneme`, `tag:phonemes`, `tag:phonics`, `tag:phonetic`,
+`tag:pronunciation`) as well as by the twelve phonemes above, in both the
+sound-talk spelling the framework uses (`Ss`, `Shh`, `Ff`) and the "suh"
+spelling it forbids (`puh`, `kuh`, `buh`). That turned up seven candidate
+sources and no eighth.
+
+**1. `ipapronunciations` — 111 clips, all CC0. The only real phoneme library on
+Freesound, and the reason this is a close call rather than an obvious no.**
+Pack 35572, one speaker, an IPA chart recorded symbol by symbol. The vowels are
+exactly what Aspect 7 wants: `[i]`, `[ɪ]`, `[ɒ]`, `[ʌ]`, `[o]`, `[u]`, each one
+sustained vowel 0.44–0.62 s long, measured as a single speech segment.
+
+Every **consonant** clip, though, is the consonant *with the vowel `[a]`
+attached* — the uploader's own description of `[s]` is "`[sa asa]`", and of
+`[p]` "`[pa apa]`". That is "suh", the one thing p.45 singles out. It was
+confirmed by measurement rather than taken from the description: decoding each
+clip and running the repository's own `detectSpeechSegments` finds **two or
+three** utterances of 0.4–0.9 s in every consonant clip and **one** of
+0.44–0.62 s in every vowel clip:
+
+| Clip | Segments found | Durations |
+|---|---|---|
+| `[s]` 640416 | 2 | 0.649 s, 0.803 s |
+| `[l]` 640383 | 2 | 0.529 s, 0.803 s |
+| `[ʃ]` 640390 | 2 | 0.574 s, 0.708 s |
+| `[f]` 640374 | 2 | 0.589 s, 0.878 s |
+| `[p]` 640411 | 3 | 0.494 s, 0.155 s, 0.449 s |
+| `[k]` 640378 | 3 | 0.419 s, 0.135 s, 0.384 s |
+| `[b]` 640377 | 3 | 0.703 s, 0.170 s, 0.434 s |
+| `[i]` 640316 | 1 | 0.624 s |
+| `[ɪ]` 640328 | 1 | 0.609 s |
+| `[ɒ]` 640338 | 1 | 0.439 s |
+| `[ʌ]` 640330 | 1 | 0.484 s |
+
+A bare /s/ does not last 0.65 s and a bare /p/ does not split into three runs;
+the three-segment clips are the plosives, whose intervocalic `[aCa]` pass is cut
+in two by the stop closure. The measurement says what the description says.
+
+**Trimming the vowel off was considered and rejected**, because it fails on
+three counts rather than one:
+
+- *It cannot work for a plosive at all.* The /p/, /k/ and /b/ of *sheep, soap,
+  sock* and *bus* are a burst plus aspiration coarticulated with the following
+  vowel; cut it and what is left is either an unrecognisable click or "puh" —
+  the forbidden form. Only *leaf* (/l/ /ee/ /f/) and *fish* (/f/ /i/ /sh/) are
+  plosive-free, which is two words where four are required.
+- *An agent cannot certify the result.* Whether a trimmed fricative still
+  carries vowel colour on its tail is an ear judgement, and `CLAUDE.md` makes
+  that a human gate. A trailing schwa is a *hard reject* under this issue, not a
+  `pending` row — so shipping a cut that might have one is not available even
+  provisionally.
+- *It would not blend.* These are a phonetician's cardinal vowels and
+  `[a]`-context allophones, not the English /iː/ of *leaf* or /ɪ/ of *fish*.
+  Three fragments spliced from three separate utterances carry none of the
+  coarticulation that makes a sequence of sounds blend into a word a child
+  recognises — which is the entire skill the aspect teaches.
+
+**2. `margo_heston` — 43 English phonemes, and exactly the right set. All
+`Attribution NonCommercial` 4.0, so all rejected.** This is the near miss worth
+recording precisely, because it is the set that would solve Aspect 7 outright:
+`Ll`, `Ee`, `Ff`, `Shh`, `Pp`, `Ss`, `Ohh`, `Ih`, `K`, `Uh` and the rest, each
+1.2–2.3 s, named in the sound-talk spelling the framework itself uses ("Ss", not
+"suh"), by an uploader this repository already draws on for two of Aspect 4's
+words. Every one of the 43 is `creativecommons.org/licenses/by-nc/4.0/`.
+`CLAUDE.md` rejects NC because Phonix may become paid or ad-supported and NC
+audio would force re-sourcing every activity that used it. **The right answer
+here is not to relax that rule for one aspect** — it is the rule doing its job,
+and the clips are a licence change away rather than a search away.
+
+**3. `tim.kahn` pack 4371 — 26 clips, CC-BY 4.0. Letter names.** One file per
+letter, 1.5–2.5 s, same speaker as the Aspect 5 set. The description is
+explicit: "my girlfriend saying each letter of the english/american alphabet."
+A letter name is a hard reject under this issue, and `a.wav` is "ay", not /a/.
+
+**4. `drummy` 842626 — one 51 s file, CC0.** "Me speaking the letters of the
+alphabet plus various other phonemes." Two defects. The alphabet half is letter
+names again; and the file is a single unlabelled take — segmenting it at 30 dB
+below peak recovers 21 runs, the first of which is 24 s long, so the recitation
+runs together and nothing in it can be matched to a named phoneme without
+listening. Assigning segment *n* to /ʃ/ would be a guess dressed as provenance.
+
+**5. `saknewton` pack 9700 — 126 clips, CC-BY 3.0. Spanish, and syllables.**
+"The phoneme pronuciations for the basic spanish phonemes", and the file names
+are `gu`, `gue`, `gui`, `ha` — consonant-plus-vowel again, in the wrong
+language.
+
+**6. `DaveSeidel` 806925/806927 — "IPA Consonants" and "IPA Vowels", marked
+CC0. Rejected on provenance, not on content.** Both are Morphagene reels —
+dozens of splices concatenated into one file for a synthesiser module — and the
+uploader's own description says they are "taken from the UCLA Phonetics Lab
+Archive […] no licensing or copyright declared". A CC0 mark is not the
+uploader's to apply to third-party recordings whose licence they describe as
+undeclared. `CLAUDE.md` warns that Freesound disclaims responsibility for
+infringing uploads and asks for real provenance; an upload that documents its
+own licence gap fails that on its face.
+
+**7. The rest of the `tag:phoneme` pool is mis-tagged.** `batchku` is 131 of the
+413 CC0 hits and is "automated segmentation" of "rhythmic nonesense talk" —
+nonsense vocal syllables. `MFRIEDBERG27`'s 16 are pages of the children's book
+*Roar of A Snore* read aloud. `Fratz` offers "demonic" nonsense syllables
+(`baaht`, `bilasz`, `hee`). `TheEnglishRoom`'s 65 CC0 clips are whole English
+words — *circle, clear, climb, close, colour, count* — and TTS-generated
+("Voice generated with TTSmaker.com"), so synthetic as well as the wrong unit
+and the wrong words. `dpsa` has `AspiratedConsonant-kh1`, an Indian-accent
+aspirated consonant, i.e. "kuh" by construction. `aj13461`'s "phonetic" tag is
+on drum samples; `Trebblofang`'s is on shortwave NATO-alphabet number stations;
+`chris_m_language` is a Bristol RP speaker but records whole sentences, mostly
+under NC.
+
+### The blended whole word was not the blocker
+
+For completeness: the whole-word half of each key (`<word>_blend`) was closer to
+reachable than the phonemes. Of the six candidates only *leaf* exists as an
+isolated spoken-word recording anywhere on Freesound — tim.kahn 109896 — and it
+is **already bundled**, as Aspect 5's `lgroup_leaf`. The others are absent:
+tim.kahn's 78-word pack holds none of *sheep, soap, fish, sock* or *bus*, and a
+CC0 search for each returns the sound effect of the thing (a sheep bleating, a
+bus engine), the same result Aspects 4 and 5 recorded for every word they tried.
+
+Even granting a whole word, the voices would not match: the phonemes would be
+the IPA phonetician and the word tim.kahn's speaker. Oral blending asks a child
+to hear three sounds *become* a word, so phonemes and word in two different
+voices is not a cosmetic mismatch — the sounds could not have composed the word.
+That is the same one-voice constraint Aspect 5 records, applied within a single
+item rather than across a group.
+
+### What would unblock Aspect 7
+
+Not another Freesound search. The three routes, in the order they are likely to
+be acceptable:
+
+1. **Record the phonemes.** A single adult UK voice, 20-odd phonemes plus the
+   whole words, enunciated to the p.45 rule. This is what the framework's own
+   accompanying DVD supplies and what every commercial phonics app does; it is
+   a few hours of recording, not a sourcing problem.
+2. **Licence `margo_heston`'s set.** It is the right content by the right kind
+   of speaker; only the NC term is in the way, and an uploader can relicense
+   their own work if asked.
+3. **Drop oral-blending audio from Phase 1** and ship Aspect 7 as a
+   practitioner-facing screen without clips.
+
+All three are decisions for a person, which is why this issue closes with a
+report rather than a map.
 
 ## Clips requiring in-app attribution (CC-BY)
 

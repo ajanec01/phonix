@@ -8,9 +8,9 @@ import 'audio_credits_test_helper.dart';
 /// Cross-aspect assertions over `AUDIO_CREDITS.md`.
 ///
 /// Each aspect's own test file checks that its sounds are credited; this file
-/// checks the other direction over *every* bundled map at once, so a row can
-/// never be left behind for a sound that is no longer bundled as Aspects 3–7
-/// land.
+/// checks the other two directions over *every* bundled map at once, so a row
+/// can never be left behind for a sound that is no longer bundled, and no
+/// audio file can sit in the bundle with no map and no row behind it.
 void main() {
   group('AUDIO_CREDITS.md across every bundled aspect', () {
     late List<CreditsRow> rows;
@@ -72,6 +72,47 @@ void main() {
           seen[key] = aspect;
         }
       });
+    });
+
+    test('no audio file is bundled that no aspect claims', () {
+      // The assertions above start from the maps, so they are blind to a clip
+      // that is in `assets/sounds/` and in `pubspec.yaml` but in no map: it
+      // ships in the app bundle, and therefore carries whatever licence
+      // obligation it came with, while nothing credits it. That is the one
+      // drift this file exists to stop which cannot be seen from the Dart
+      // side alone, so it is checked against the files on disk.
+      final claimed = allSoundPaths.values.toSet();
+      for (final path in bundledAudioFiles()) {
+        expect(
+          claimed,
+          contains(path),
+          reason: '$path is bundled but no aspect map references it, so it '
+              'ships uncredited; add it to its aspect map and to '
+              'AUDIO_CREDITS.md, or delete the file',
+        );
+      }
+    });
+
+    test('every aspect that bundles clips declares its asset directory', () {
+      // A map whose directory is missing from pubspec.yaml fails only at
+      // runtime, when rootBundle.load() throws for a path that looks right.
+      final declared = declaredSoundAssetDirs();
+      for (final aspect in bundledSoundPathsByAspect.keys) {
+        expect(
+          declared,
+          contains(aspect),
+          reason: '$aspect has a sound map but pubspec.yaml declares no '
+              'assets/sounds/$aspect/ entry, so its clips are not bundled',
+        );
+      }
+      for (final dir in declared) {
+        expect(
+          bundledSoundPathsByAspect,
+          contains(dir),
+          reason: 'pubspec.yaml bundles assets/sounds/$dir/ but no sound map '
+              'claims it, so anything in it ships unreferenced',
+        );
+      }
     });
 
     test('every row declares an accepted licence', () {

@@ -21,8 +21,16 @@ const Set<String> acceptedLicences = {'Creative Commons 0', 'Attribution'};
 
 /// Every bundled sound map, keyed by the aspect that owns it.
 ///
-/// Aspect 7 adds its map here as it lands, which is what keeps the
-/// cross-aspect drift guard in `audio_credits_test.dart` complete.
+/// The key is the `assets/sounds/<aspect>/` directory the map's clips live in,
+/// which is what lets `audio_credits_test.dart` check the bundle against this
+/// map in both directions: no credited sound that nothing bundles, and no
+/// bundled file that no aspect claims.
+///
+/// **Aspect 7 is absent on purpose, not pending.** Oral blending needs isolated
+/// phonemes, and Freesound has none under an accepted licence — the search and
+/// the reasons are in `AUDIO_CREDITS.md` → *Phase 1 — Aspect 7*, and
+/// `aspect7_sourcing_test.dart` holds that record to the bundle. Anything that
+/// does eventually ship for it adds `'aspect7'` here.
 const Map<String, Map<String, String>> bundledSoundPathsByAspect = {
   'aspect1': aspect1SoundPaths,
   'aspect2': aspect2SoundPaths,
@@ -121,4 +129,50 @@ List<String> viewLayerImportersOf(String fileName) {
     }
   }
   return offenders;
+}
+
+/// File extensions that count as bundled audio under `assets/sounds/`.
+const Set<String> audioExtensions = {'.mp3', '.wav', '.ogg', '.m4a', '.flac'};
+
+/// Every audio file actually present under `assets/sounds/`, as the asset
+/// paths a sound map would hold.
+///
+/// [bundledSoundPathsByAspect] says what the code claims is bundled; this says
+/// what is on disk. Checking one against the other is what catches audio that
+/// ships in the app bundle — and so carries a licence obligation — while no
+/// map references it and no credits row names it. Neither the per-aspect tests
+/// nor `rowsForPaths` can see that case, because both start from the maps.
+List<String> bundledAudioFiles() {
+  final root = Directory('assets/sounds');
+  if (!root.existsSync()) return const <String>[];
+  final paths = <String>[];
+  for (final entity in root.listSync(recursive: true)) {
+    if (entity is! File) continue;
+    final path = entity.path.replaceAll(r'\', '/');
+    final dot = path.lastIndexOf('.');
+    if (dot < 0 || !audioExtensions.contains(path.substring(dot))) continue;
+    paths.add(path);
+  }
+  paths.sort();
+  return paths;
+}
+
+/// The `assets/sounds/<name>/` directories declared in `pubspec.yaml`.
+///
+/// An aspect's clips only reach the app bundle if its directory is declared
+/// here, so this is the third place Aspect 7 would have to appear and the
+/// third place its absence has to be consistent.
+List<String> declaredSoundAssetDirs() {
+  final pubspec = File('pubspec.yaml');
+  if (!pubspec.existsSync()) {
+    throw StateError('pubspec.yaml must exist at the repository root');
+  }
+  final entry = RegExp(r'^\s*-\s*(assets/sounds/([A-Za-z0-9_]+)/)\s*$');
+  final dirs = <String>[];
+  for (final line in pubspec.readAsStringSync().split('\n')) {
+    final match = entry.firstMatch(line);
+    if (match != null) dirs.add(match.group(2)!);
+  }
+  dirs.sort();
+  return dirs;
 }
