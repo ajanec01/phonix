@@ -155,6 +155,15 @@ void main() {
             'the record claims every one of them was searched, so the table '
             'must have a row for each — found ${rows.length}',
       );
+      expect(
+        rows.map((r) => r.phoneme).toSet(),
+        hasLength(12),
+        reason: 'the twelve rows must be twelve *distinct* phonemes — a row '
+            'duplicating another keeps the count right while losing a '
+            'phoneme from the record; found '
+            '${rows.map((r) => r.phoneme).toSet().length} distinct in '
+            '${rows.map((r) => r.phoneme).join(', ')}',
+      );
 
       // "clean vowel `[i]`" and the like; everything else is a `[Ca aCa]`
       // syllable, a wrong-unit result or nothing at all.

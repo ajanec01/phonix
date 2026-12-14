@@ -652,20 +652,26 @@ sources and no eighth.
 
 **1. `ipapronunciations` — 111 clips, all CC0. The only real phoneme library on
 Freesound, and the reason this is a close call rather than an obvious no.**
-Pack 35572, one speaker, an IPA chart recorded symbol by symbol. Its monophthong
-vowels are the right unit — `[i]`, `[ɪ]`, `[ɒ]`, `[ʌ]`, `[o]`, `[u]` and the
-rest, each one sustained vowel 0.44–0.62 s long, measured as a single speech
-segment. Four of them are vowels a candidate word needs (`[i]`, `[ɪ]`, `[ɒ]`,
-`[ʌ]`); `[o]` and `[u]` are cardinal vowels no candidate word asks for, and the
-pack holds no diphthong, so *soap*'s /əʊ/ has nothing to draw on.
+One speaker, an IPA chart recorded symbol by symbol. The 111 are spread over
+seven packs, and two of them hold everything relevant here: **pack 35567 "IPA
+Vowels", 28 clips**, and **pack 35572 "IPA Pulmonic Consonants", 59 clips**. The
+vowel pack is the right unit — each clip is titled as a single vowel, with no
+syllable around it. Four of its 28 are vowels a candidate word needs (`[i]` 640316, `[ɪ]` 640328,
+`[ɒ]` 640338, `[ʌ]` 640330), and those four were decoded and measured: one
+speech segment each, 0.44–0.62 s long (table below). The other 24 were not
+measured, so nothing is claimed about them beyond their titles — but all 28 are
+named as monophthongs and the pack holds no diphthong at all, so *soap*'s
+/əʊ/ has nothing to draw on. `[o]` and `[u]` are in the pack too, as cardinal
+vowels no candidate word asks for.
 
-Every **consonant** clip, though, is the consonant *with the vowel `[a]`
+The **consonant** pack, though, records each consonant *with the vowel `[a]`
 attached* — the uploader's own description of `[s]` is "`[sa asa]`", and of
-`[p]` "`[pa apa]`". That is "suh", the one thing p.45 singles out. It was
-confirmed by measurement rather than taken from the description: decoding each
-clip and running the repository's own `detectSpeechSegments` finds **two or
-three** utterances of 0.4–0.9 s in every consonant clip and **one** of
-0.44–0.62 s in every vowel clip:
+`[p]` "`[pa apa]`". That is "suh", the one thing p.45 singles out. For the seven
+consonants the candidate words need it was confirmed by measurement rather than
+taken from the description: decoding those clips and running the repository's
+own `detectSpeechSegments` finds **two or three** utterances of 0.4–0.9 s in
+each, against **one** of 0.44–0.62 s in each of the four vowel clips. Eleven
+clips were measured — the eleven the six words need — and no others:
 
 | Clip | Segments found | Durations |
 |---|---|---|
