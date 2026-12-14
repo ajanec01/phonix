@@ -214,6 +214,10 @@ Aspect 7 prose.
 
 More Aspect 7 prose.
 
+### Another subsection
+
+Prose of the second subsection.
+
 ## Later section
 
 Aspect 7 is mentioned again here.
@@ -236,6 +240,21 @@ Aspect 7 is mentioned again here.
 
     test('returns the empty string for a heading the document lacks', () {
       expect(markdownSection(markdown, '## Aspect 8'), isEmpty);
+    });
+
+    test('stops a subsection at the next subsection', () {
+      final subsection =
+          markdownSection(markdown, '### A subsection of Aspect 7');
+      expect(subsection, contains('More Aspect 7 prose.'));
+      expect(subsection, isNot(contains('### Another subsection')));
+      expect(subsection, isNot(contains('second subsection')));
+      expect(subsection, isNot(contains('mentioned again')));
+    });
+
+    test('stops a subsection at the next top-level heading', () {
+      final subsection = markdownSection(markdown, '### Another subsection');
+      expect(subsection, contains('second subsection'));
+      expect(subsection, isNot(contains('mentioned again')));
     });
   });
 

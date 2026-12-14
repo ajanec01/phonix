@@ -586,8 +586,9 @@ Five further notes for whoever ear-checks these, and for review:
 
 **Nothing is bundled for Aspect 7, and no `aspect7SoundPaths` map exists.**
 Freesound cannot supply isolated-phoneme audio under a licence `CLAUDE.md`
-accepts. This section is the record of that search so it is not repeated
-blindly; the Phase 1 epic's Aspect 7 item stays unticked.
+accepts, and the one synthesiser that could be bundled and tested cannot either.
+This section is the record of that search so it is not repeated blindly; the
+Phase 1 epic's Aspect 7 item stays unticked.
 
 Aspect 7 is the one Phase 1 aspect whose clips are not sounds or words but
 *parts* of words. The Oral Blending activity plays a word's phonemes one at a
@@ -779,10 +780,93 @@ voices is not a cosmetic mismatch — the sounds could not have composed the wor
 That is the same one-voice constraint Aspect 5 records, applied within a single
 item rather than across a group.
 
+### Could a synthesiser do it?
+
+Asked on the pull request, and worth measuring rather than waving away: a
+synthesiser fixes the two things Freesound could not. It gives the phonemes and
+the whole word in **one voice**, which is the constraint that sinks pairing a
+phoneme library with tim.kahn's *leaf*; and it has no catalogue gaps, so
+*soap*'s /əʊ/ — absent from the CC0 library altogether — is simply available.
+eSpeak NG's UK voice transcribes all six candidates correctly: `lˈiːf ʃˈiːp
+sˈəʊp fˈɪʃ sˈɒk bˈʌs`.
+
+So all twelve phonemes and all six words were synthesised and put through this
+repository's own measurement — `decodeMonoSamples`, `detectSpeechSegments` and
+`estimatePitch` from `audio_envelope_test_helper.dart`, the code that guards the
+bundled clips — rather than judged by listening, which an agent cannot do.
+**eSpeak NG 1.52.0, voice `en-gb`, phoneme-input mode**, one render per
+phoneme:
+
+```
+espeak-ng -v en-gb -w s.wav "[[s]]"      # isolated phoneme
+espeak-ng -v en-gb -w bus.wav "bus"      # whole word
+```
+
+| Phoneme | eSpeak | Speech segments | Peak | Voiced frames |
+|---|---|---|---|---|
+| /l/ | `l` | 1 × 0.050 s | −19.7 dBFS | 50% |
+| /ee/ | `i:` | 1 × 0.200 s | −7.8 dBFS | 76% |
+| /f/ | `f` | 1 × 0.110 s | −31.1 dBFS | 0% |
+| /sh/ | `S` | 1 × 0.110 s | −15.4 dBFS | 0% |
+| /p/ | `p` | 1 × 0.095 s | −25.1 dBFS | 0% |
+| /s/ | `s` | 1 × 0.110 s | −19.8 dBFS | 0% |
+| /oa/ | `oU` | 1 × 0.241 s | −3.3 dBFS | 92% |
+| /i/ | `I` | 1 × 0.160 s | −5.8 dBFS | 88% |
+| /o/ | `0` | 1 × 0.170 s | −5.6 dBFS | 83% |
+| /k/ | `k` | 1 × 0.060 s | −19.4 dBFS | 11% |
+| /b/ | `b` | none | **silent** | 0% |
+| /u/ | `V` | 1 × 0.170 s | −3.1 dBFS | 94% |
+
+Three things came out of that, and the second one is fatal.
+
+**The 'uh' rule is satisfiable by construction, which is the good news.** The
+voiceless consonants /s/, /ʃ/, /f/ and /p/ render with **0%** of their frames
+voiced — no vowel is attached, where every CC0 consonant clip on Freesound is a
+`[Ca aCa]` syllable. On the p.45 rule alone, a synthesiser beats the library.
+
+**One of the twelve renders as digital silence.** `[[b]]` produces a file whose
+every sample is zero — peak −∞, not one speech segment — and so do `[[d]]` and
+`[[g]]`, identically under `en-gb`, `en-gb-x-rp`, `en-gb-x-gbclan` and `en-us`.
+A voiced stop in isolation is a closure plus a release, and with nothing
+following it eSpeak synthesises the closure alone. `[[ba]]` does produce audio:
+"buh", the one form p.45 forbids. Plain text `b` is transcribed `bˈiː`, the
+letter name — the same defect as the letter-name packs above. /b/ is *bus*, and
+/d/ and /g/ are *dig*, *dog* and much of the rest of the phase's three-phoneme
+vocabulary, so this is not a quirk of one candidate word. And the two voiceless
+stops that *do* render are 0.060 s (/k/) and 0.095 s (/p/) at 16 to 22 dB below
+the vowels — a faint burst, which is this record's predicted "unrecognisable
+click" for a trimmed plosive, now measured on a synthesiser instead of argued.
+
+**The rest is cosmetic by comparison.** Every vowel is a flat 96–97 Hz
+monotone; levels span 28 dB (−3.1 to −31.1 dBFS), so each clip would need its
+own gain, which is routine (see *How these clips were modified*). All six whole
+words render as a single speech segment of 0.231–0.361 s — the whole word was
+never the blocker here either.
+
+**What this does not settle.** A cloud neural engine was not tested: there is no
+API key in this repository, and nothing measured here predicts what a neural
+voice does with an out-of-distribution single-phoneme request. Google Cloud TTS
+documents `<phoneme>` with IPA; Android's on-device engine does not document it,
+so that path is unverified in both directions. Synthesising *on the device* at
+runtime is a different route again, and it fails a different gate: the bytes a
+child hears would be produced by whatever voice is installed on their phone, so
+no person can listen to them before they ship, and `CLAUDE.md` makes
+"recognisably the named sound" a human gate.
+
+**Two things would have to change before any of this could ship.** `CLAUDE.md`
+→ Audio licensing sources all bundled audio from Freesound and makes "not
+silent, looped or **synthetic**" part of the structural check — the CC0
+`TheEnglishRoom` clips above were rejected partly for being TTS-generated, so a
+synthesised Aspect 7 contradicts the rule as written. And eSpeak NG is
+GPL-3.0; whether shipping audio it rendered carries any obligation is a licence
+question the current policy does not answer. Both are the user's to decide, not
+an agent's to assume.
+
 ### What would unblock Aspect 7
 
-Not another Freesound search. The three routes, in the order they are likely to
-be acceptable:
+Not another Freesound search, and — on the evidence above — not an offline
+synthesiser either. The four routes, in the order they are likely to be
+acceptable:
 
 1. **Record the phonemes.** A single adult UK voice, 20-odd phonemes plus the
    whole words, enunciated to the p.45 rule. This is what the framework's own
@@ -793,8 +877,13 @@ be acceptable:
    their own work if asked.
 3. **Drop oral-blending audio from Phase 1** and ship Aspect 7 as a
    practitioner-facing screen without clips.
+4. **Synthesise them** — the cheap version of route 1, and the one asked about
+   on the pull request. *Could a synthesiser do it?* above measures it: the
+   engine that can actually be bundled and tested renders /b/, /d/ and /g/ as
+   digital silence, and `CLAUDE.md` rejects synthetic clips outright, so this
+   needs a rule change and a different engine before it is even a candidate.
 
-All three are decisions for a person, which is why this issue closes with a
+All four are decisions for a person, which is why this issue closes with a
 report rather than a map.
 
 ## Clips requiring in-app attribution (CC-BY)

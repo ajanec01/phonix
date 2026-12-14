@@ -177,19 +177,25 @@ List<String> declaredSoundAssetDirs() {
   return dirs;
 }
 
-/// The body of the `## ` section introduced by [heading], or `''` if the
-/// document has no such heading.
+/// The body of the section introduced by [heading], or `''` if the document
+/// has no such heading.
 ///
-/// The slice stops at the next `## ` heading, so `### ` subsections stay in.
-/// Bounding it is what makes a "this section says X" assertion mean the
-/// section rather than the rest of the file: `AUDIO_CREDITS.md` ends with a
-/// CC-BY attribution table that names several of the same words an earlier
+/// The slice stops at the next heading of the same level or higher, taken from
+/// [heading]'s own `#` count: a `## ` section keeps its `### ` subsections and
+/// ends at the next `## `, while a `### ` subsection ends at the next `### `
+/// as well. Bounding it is what makes a "this section says X" assertion mean
+/// the section rather than the rest of the file: `AUDIO_CREDITS.md` ends with
+/// a CC-BY attribution table that names several of the same words an earlier
 /// section discusses, so an unbounded "everything after the heading" slice is
-/// satisfied by a match far below it.
+/// satisfied by a match far below it. Subsection scoping matters for the same
+/// reason one level down — Aspect 7's record holds two phoneme tables, one per
+/// subsection, and a guard over either one has to be able to find its own.
 String markdownSection(String markdown, String heading) {
   final start = markdown.indexOf(heading);
   if (start < 0) return '';
+  final level = RegExp(r'^#+').firstMatch(heading)?.group(0)?.length ?? 1;
   final body = markdown.substring(start + heading.length);
-  final nextHeading = RegExp(r'^## ', multiLine: true).firstMatch(body);
+  final nextHeading =
+      RegExp('^#{1,$level} ', multiLine: true).firstMatch(body);
   return nextHeading == null ? body : body.substring(0, nextHeading.start);
 }
