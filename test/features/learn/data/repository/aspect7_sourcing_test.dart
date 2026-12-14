@@ -20,7 +20,7 @@ const aspect7Heading = '## Phase 1 — Aspect 7: oral blending and segmenting';
 /// vowel `[a]`, which is the "suh" form Letters and Sounds p.45 forbids.
 /// `AUDIO_CREDITS.md` → *Phase 1 — Aspect 7* is the record of that search.
 ///
-/// A record in a markdown file is not a guard, so this file supplies the two
+/// A record in a markdown file is not a guard, so this file supplies the three
 /// that matter:
 ///
 /// * **Aspect 7 is absent in all three places or present in all three.** A map,
@@ -32,11 +32,59 @@ const aspect7Heading = '## Phase 1 — Aspect 7: oral blending and segmenting';
 /// * **The record cannot be deleted quietly.** If the section goes, so does the
 ///   reason the next agent does not repeat a search that has already been run
 ///   to its end.
+/// * **The record's headline claim agrees with its own evidence table.** The
+///   decision rests on one count — how many of the twelve phonemes came back as
+///   clean, isolated sounds — and on all of them being vowels. Prose and table
+///   drifting apart is not hypothetical: this section first said "six of the
+///   twelve" against a table listing four, having counted the CC0 library's
+///   vowel clips rather than the candidate words' phonemes.
 ///
-/// These assertions stay correct when Aspect 7 *is* eventually sourced: both
-/// are written as agreements between the three places rather than as "aspect7
-/// does not exist", so landing it properly makes them pass rather than forcing
-/// this file to be deleted.
+/// The first two assertions stay correct when Aspect 7 *is* eventually
+/// sourced: they are written as agreements between the three places rather
+/// than as "aspect7 does not exist", so landing it properly makes them pass
+/// rather than forcing this file to be deleted. The third is deliberately not
+/// like that — it is a claim about *this* search, and whoever supersedes the
+/// search rewrites the claim and this guard with it.
+
+/// The number words the record spells out, so a stated count can be compared
+/// with a counted one.
+const Map<String, int> numberWords = {
+  'none': 0,
+  'one': 1,
+  'two': 2,
+  'three': 3,
+  'four': 4,
+  'five': 5,
+  'six': 6,
+  'seven': 7,
+  'eight': 8,
+  'nine': 9,
+  'ten': 10,
+  'eleven': 11,
+  'twelve': 12,
+};
+
+/// The rows of the Aspect 7 phoneme table: what each of the twelve phonemes
+/// returned under CC0.
+///
+/// A row is a four-column table line whose first cell is a slash-delimited
+/// phoneme, which is what separates this table from the segment-measurement
+/// table in the same section and from the header and separator lines.
+List<({String phoneme, String cc0Result})> phonemeTableRows(String section) {
+  final rows = <({String phoneme, String cc0Result})>[];
+  final phonemeCell = RegExp(r'^/\w+/$');
+  for (final line in section.split('\n')) {
+    final trimmed = line.trim();
+    if (!trimmed.startsWith('|')) continue;
+    // The outer pipes produce a leading and a trailing empty cell, so a
+    // four-column row splits into six parts.
+    final parts = trimmed.split('|').map((c) => c.trim()).toList();
+    if (parts.length != 6) continue;
+    if (!phonemeCell.hasMatch(parts[1])) continue;
+    rows.add((phoneme: parts[1], cc0Result: parts[3]));
+  }
+  return rows;
+}
 
 void main() {
   group('Aspect 7 is not half-landed', () {
@@ -92,6 +140,53 @@ void main() {
           matches(RegExp('\\b$word\\b')),
           reason: 'the Aspect 7 record does not say what happened to '
               '"$word", one of the framework\'s six candidate words',
+        );
+      }
+    });
+
+    test('the stated clean-phoneme count matches the table', () {
+      final section = markdownSection(credits, aspect7Heading);
+      final rows = phonemeTableRows(section);
+
+      expect(
+        rows,
+        hasLength(12),
+        reason: 'the six candidate words need twelve distinct phonemes, and '
+            'the record claims every one of them was searched, so the table '
+            'must have a row for each — found ${rows.length}',
+      );
+
+      // "clean vowel `[i]`" and the like; everything else is a `[Ca aCa]`
+      // syllable, a wrong-unit result or nothing at all.
+      final clean = rows.where((r) => r.cc0Result.startsWith('clean')).toList();
+      final stated = RegExp(
+        r'\*\*(\w+)\*\* of the twelve are available as clean',
+      ).firstMatch(section);
+
+      expect(
+        stated,
+        isNotNull,
+        reason: 'the record must state, in as many words, how many of the '
+            'twelve phonemes came back clean — that count is the whole '
+            'feasibility decision',
+      );
+      expect(
+        numberWords[stated!.group(1)!.toLowerCase()],
+        clean.length,
+        reason: 'the record says "${stated.group(1)} of the twelve are '
+            'available as clean, isolated sounds", but the table above it '
+            'marks ${clean.length} clean '
+            '(${clean.map((r) => r.phoneme).join(', ')})',
+      );
+
+      for (final row in clean) {
+        expect(
+          row.cc0Result,
+          contains('vowel'),
+          reason: 'the record concludes "not one consonant is" available, so '
+              'a clean non-vowel row — ${row.phoneme} — contradicts it; if a '
+              'consonant has since been found, the conclusion has to be '
+              'rewritten, not just the table',
         );
       }
     });

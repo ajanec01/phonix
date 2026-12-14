@@ -635,10 +635,12 @@ searched — CC0 first, then `Attribution`, as two sequential queries per
 | /b/ | bus | `[ba aba]` only | none |
 | /u/ | bus | clean vowel `[ʌ]` | none |
 
-So six of the twelve are available as clean, isolated sounds, and all six are
-**vowels**. Not one consonant is. A three-phoneme word needs at least two
-consonants, so none of the six candidate words can be assembled — against an
-acceptance criterion that asks for four.
+So **four** of the twelve are available as clean, isolated sounds, and all four
+are **vowels**. Not one consonant is, and the fifth vowel, the /əʊ/ of *soap*,
+is missing too: the CC0 library records cardinal monophthongs and no diphthong
+at all. A three-phoneme word needs at least two consonants, so none of the six
+candidate words can be assembled — against an acceptance criterion that asks
+for four.
 
 ### Every source considered, and why each was rejected
 
@@ -650,9 +652,12 @@ sources and no eighth.
 
 **1. `ipapronunciations` — 111 clips, all CC0. The only real phoneme library on
 Freesound, and the reason this is a close call rather than an obvious no.**
-Pack 35572, one speaker, an IPA chart recorded symbol by symbol. The vowels are
-exactly what Aspect 7 wants: `[i]`, `[ɪ]`, `[ɒ]`, `[ʌ]`, `[o]`, `[u]`, each one
-sustained vowel 0.44–0.62 s long, measured as a single speech segment.
+Pack 35572, one speaker, an IPA chart recorded symbol by symbol. Its monophthong
+vowels are the right unit — `[i]`, `[ɪ]`, `[ɒ]`, `[ʌ]`, `[o]`, `[u]` and the
+rest, each one sustained vowel 0.44–0.62 s long, measured as a single speech
+segment. Four of them are vowels a candidate word needs (`[i]`, `[ɪ]`, `[ɒ]`,
+`[ʌ]`); `[o]` and `[u]` are cardinal vowels no candidate word asks for, and the
+pack holds no diphthong, so *soap*'s /əʊ/ has nothing to draw on.
 
 Every **consonant** clip, though, is the consonant *with the vowel `[a]`
 attached* — the uploader's own description of `[s]` is "`[sa asa]`", and of
