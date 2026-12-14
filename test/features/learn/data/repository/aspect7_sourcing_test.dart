@@ -173,6 +173,13 @@ void main() {
       // Letters and Sounds p.43 lists six three-phoneme words for "Which
       // one?". The record is only useful if it says which of them were tried,
       // so a reader can tell an exhausted search from an abandoned one.
+      //
+      // Scoped to the subsection that lists them, not to the whole Aspect 7
+      // section: prose elsewhere in the section mentions *leaf* in passing —
+      // it is the one candidate that exists as a spoken word on Freesound, and
+      // Aspect 5 already bundles it — so a section-wide slice would be
+      // satisfied by that mention after the word had been dropped from the
+      // search record itself.
       const candidates = <String>[
         'leaf',
         'sheep',
@@ -181,7 +188,10 @@ void main() {
         'sock',
         'bus',
       ];
-      final section = markdownSection(credits, aspect7Heading);
+      final section = markdownSection(
+        markdownSection(credits, aspect7Heading),
+        searchedHeading,
+      );
       for (final word in candidates) {
         expect(
           section,
