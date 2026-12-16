@@ -1,5 +1,10 @@
+@TestOn('vm')
+library;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phonix/features/learn/data/service/sound_attributions.dart';
+
+import '../repository/audio_credits_test_helper.dart';
 
 /// Shape assertions over the hardcoded attribution data.
 ///
@@ -14,11 +19,11 @@ void main() {
     });
 
     test('covers only Aspect 4 and Aspect 5 keys', () {
-      const aspect4Suffix = 'family_';
-      const aspect5Suffix = 'group_';
+      const aspect4Infix = 'family_';
+      const aspect5Infix = 'group_';
       for (final key in soundAttributions.keys) {
         expect(
-          key.contains(aspect4Suffix) || key.contains(aspect5Suffix),
+          key.contains(aspect4Infix) || key.contains(aspect5Infix),
           isTrue,
           reason:
               '"$key" is neither an Aspect 4 rhyme word nor an Aspect 5 '
@@ -52,6 +57,17 @@ void main() {
           reason: '$key: the credit link must reach the credited author',
         );
       });
+    });
+  });
+
+  group('layering', () {
+    test('no View or ViewModel imports sound_attributions.dart', () {
+      expect(
+        viewLayerImportersOf('sound_attributions.dart'),
+        isEmpty,
+        reason: 'sound_attributions.dart may only be used from data/, never '
+            'from a View or a ViewModel',
+      );
     });
   });
 }
