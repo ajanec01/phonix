@@ -207,4 +207,59 @@ More prose.
       expect(viewLayerImportersOf('definitely_not_a_real_file.dart'), isEmpty);
     });
   });
+
+  // `viewLayerImportersOf` can only scan the real `lib/`, so the matching
+  // itself is asserted here on literal sources. Without the double-quote
+  // case a view could import a service in a form `flutter analyze
+  // --fatal-infos` accepts while every layering guard stayed green.
+  group('sourceImportsFile', () {
+    test('matches a single-quoted import', () {
+      expect(
+        sourceImportsFile(
+          "import '../data/service/sound_service.dart';",
+          'sound_service.dart',
+        ),
+        isTrue,
+      );
+    });
+
+    test('matches a double-quoted import', () {
+      expect(
+        sourceImportsFile(
+          'import "../data/service/sound_service.dart";',
+          'sound_service.dart',
+        ),
+        isTrue,
+      );
+    });
+
+    test('matches a package: import in either quote style', () {
+      const singleQuoted = "import 'package:phonix/features/learn/data/"
+          "service/sound_service.dart';";
+      const doubleQuoted = 'import "package:phonix/features/learn/data/'
+          'service/sound_service.dart";';
+      expect(sourceImportsFile(singleQuoted, 'sound_service.dart'), isTrue);
+      expect(sourceImportsFile(doubleQuoted, 'sound_service.dart'), isTrue);
+    });
+
+    test('ignores a file whose name merely ends with the needle', () {
+      for (final source in [
+        "import '../data/service/bundled_sound_service.dart';",
+        'import "../data/service/bundled_sound_service.dart";',
+      ]) {
+        expect(sourceImportsFile(source, 'sound_service.dart'), isFalse);
+        expect(sourceImportsFile(source, 'bundled_sound_service.dart'), isTrue);
+      }
+    });
+
+    test('ignores a doc comment that merely names the file', () {
+      expect(
+        sourceImportsFile(
+          '/// See sound_service.dart for the interface.',
+          'sound_service.dart',
+        ),
+        isFalse,
+      );
+    });
+  });
 }
