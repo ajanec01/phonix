@@ -18,6 +18,11 @@ void main() {
 
   test('is a SoundService, so the repository can take a fake instead', () {
     expect(service, isA<SoundService>());
+    // Constructed without `const` on purpose: every production use is a
+    // const expression, so without one runtime construction the constructor
+    // never executes and drops out of coverage.
+    // ignore: prefer_const_constructors
+    expect(BundledSoundService(), isA<SoundService>());
   });
 
   group('fetchSoundPaths', () {
