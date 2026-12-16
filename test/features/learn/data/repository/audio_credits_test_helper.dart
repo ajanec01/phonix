@@ -109,14 +109,21 @@ List<CreditsRow> rowsForPaths(
 
 /// Returns the `lib/` files under a `view/` or `viewmodel/` directory that
 /// import [fileName], which the layering rules in `CLAUDE.md` forbid.
+///
+/// The match is on the end of a quoted import path — `/<fileName>'` — not on
+/// the bare name anywhere in the file. A bare-name search would report a
+/// doc comment that merely mentions the file, and would also report
+/// `bundled_sound_service.dart` as an importer of `sound_service.dart`,
+/// since one name ends with the other.
 List<String> viewLayerImportersOf(String fileName) {
   final offenders = <String>[];
+  final needle = "/$fileName'";
   for (final entity in Directory('lib').listSync(recursive: true)) {
     if (entity is! File || !entity.path.endsWith('.dart')) continue;
     final isViewOrViewModel =
         entity.path.contains('/view/') || entity.path.contains('/viewmodel/');
     if (!isViewOrViewModel) continue;
-    if (entity.readAsStringSync().contains(fileName)) {
+    if (entity.readAsStringSync().contains(needle)) {
       offenders.add(entity.path);
     }
   }
