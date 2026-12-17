@@ -1,4 +1,5 @@
 import '../../domain/model/attribution.dart';
+import '../../domain/model/sound_aspect.dart';
 import '../repository/aspect1_sounds.dart';
 import '../repository/aspect2_sounds.dart';
 import '../repository/aspect3_sounds.dart';
@@ -11,9 +12,9 @@ import 'sound_service.dart';
 /// Reads the sound data that ships inside the app bundle.
 ///
 /// Both sources are compile-time constants — the per-aspect path maps and
-/// `soundAttributions` — so the reads are synchronous and cannot fail. A
-/// remote source would be a separate [SoundService] with its own async
-/// implementation; this one deliberately has no I/O to go wrong.
+/// `soundAttributions` — so there is no I/O to go wrong and both futures
+/// complete immediately. The async signatures come from [SoundService],
+/// which has to be able to hold a remote implementation; see that class.
 ///
 /// The per-aspect maps still live under `data/repository/`, where earlier
 /// aspects put them; moving them into `data/service/` is tracked separately
@@ -21,26 +22,24 @@ import 'sound_service.dart';
 class BundledSoundService implements SoundService {
   const BundledSoundService();
 
-  /// Every path map the app bundles, in aspect order.
+  /// The bundled path map for [aspect].
   ///
-  /// An aspect that lands without being added here would have its clips
-  /// missing from [fetchSoundPaths]; `bundled_sound_service_test.dart`
-  /// asserts this list stays complete against the test helper's own
-  /// per-aspect map.
-  static const List<Map<String, String>> _pathMaps = [
-    aspect1SoundPaths,
-    aspect2SoundPaths,
-    aspect3SoundPaths,
-    aspect4SoundPaths,
-    aspect5SoundPaths,
-    aspect6SoundPaths,
-  ];
+  /// The `switch` has no default arm, so a [SoundAspect] added for a new
+  /// aspect fails to compile here until it is given a source — which is
+  /// better than the aspect's clips coming back as an empty map that looks
+  /// like a sound set with nothing in it.
+  @override
+  Future<Map<String, String>> fetchSoundPaths(SoundAspect aspect) async =>
+      switch (aspect) {
+        SoundAspect.aspect1 => aspect1SoundPaths,
+        SoundAspect.aspect2 => aspect2SoundPaths,
+        SoundAspect.aspect3 => aspect3SoundPaths,
+        SoundAspect.aspect4 => aspect4SoundPaths,
+        SoundAspect.aspect5 => aspect5SoundPaths,
+        SoundAspect.aspect6 => aspect6SoundPaths,
+      };
 
   @override
-  Map<String, String> fetchSoundPaths() => {
-    for (final paths in _pathMaps) ...paths,
-  };
-
-  @override
-  Map<String, Attribution> fetchAttributions() => soundAttributions;
+  Future<Map<String, Attribution>> fetchAttributions() async =>
+      soundAttributions;
 }
