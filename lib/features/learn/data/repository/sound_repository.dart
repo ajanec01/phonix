@@ -5,8 +5,8 @@ import '../../domain/model/sound_aspect.dart';
 ///
 /// Abstract so a ViewModel — #62's credits screen is the first — depends on
 /// this contract and not on [BundledSoundRepository], which lets its tests
-/// substitute a two-sound fake instead of asserting against all 58 bundled
-/// clips.
+/// substitute a two-sound fake instead of asserting against every bundled
+/// clip.
 ///
 /// The contract is deliberately shaped for a source the app does not have
 /// yet:

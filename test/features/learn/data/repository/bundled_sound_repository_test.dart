@@ -17,8 +17,8 @@ import 'audio_credits_test_helper.dart';
 /// A [SoundService] with a hand-written data set.
 ///
 /// Converting [SoundData] into [BundledSound] is the only thing this
-/// repository does, so most of these tests use a fake rather than the 58
-/// bundled clips: a fake makes "a clip with no credit" and "an aspect the
+/// repository does, so most of these tests use a fake rather than the real
+/// bundle: a fake makes "a clip with no credit" and "an aspect the
 /// source has nothing for" expressible, which the real bundle cannot be bent
 /// into. It also records which aspects were asked for, so "the repository
 /// reads only the aspect it was given" is asserted rather than assumed.

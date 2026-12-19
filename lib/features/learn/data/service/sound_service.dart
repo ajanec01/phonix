@@ -5,7 +5,7 @@ import 'sound_data.dart';
 ///
 /// Abstract so the repository depends on the capability rather than on the
 /// compile-time maps behind it: a repository test passes a fake with two
-/// keys instead of reasoning about all 58 bundled clips, and a remote source
+/// keys instead of reasoning about every bundled clip, and a remote source
 /// can later arrive as a second implementation without the repository
 /// changing. [BundledSoundService] is today's only implementation.
 ///
