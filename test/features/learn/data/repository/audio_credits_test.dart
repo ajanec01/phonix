@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phonix/features/learn/data/service/sound_attributions.dart';
 
 import 'audio_credits_test_helper.dart';
 
@@ -107,6 +108,52 @@ void main() {
     });
   });
 
+  group('soundAttributions against AUDIO_CREDITS.md', () {
+    late List<CreditsRow> attributionRows;
+
+    setUpAll(() {
+      attributionRows =
+          readCreditsRows().where((r) => r.licence == 'Attribution').toList();
+    });
+
+    test('credits exactly the keys the runtime map carries', () {
+      expect(
+        attributionRows.map((r) => r.key).toSet(),
+        soundAttributions.keys.toSet(),
+        reason: 'a CC-BY clip missing from soundAttributions would ship with '
+            'no in-app credit, and an entry with no row has no provenance',
+      );
+    });
+
+    test('every row agrees with its map entry field for field', () {
+      for (final row in attributionRows) {
+        final attribution = soundAttributions[row.key];
+        expect(attribution, isNotNull, reason: '${row.key}: no map entry');
+        expect(
+          attribution!.soundName,
+          row.soundName,
+          reason: '${row.key}: sound name',
+        );
+        expect(attribution.author, row.author, reason: '${row.key}: author');
+        expect(attribution.licence, row.licence, reason: '${row.key}: licence');
+        expect(attribution.url, row.url, reason: '${row.key}: sound URL');
+      }
+    });
+
+    test('holds no entry for a CC0 clip', () {
+      final cc0Keys = readCreditsRows()
+          .where((r) => r.licence == 'Creative Commons 0')
+          .map((r) => r.key);
+      for (final key in cc0Keys) {
+        expect(
+          soundAttributions,
+          isNot(contains(key)),
+          reason: '"$key" is CC0, so it needs no credit at runtime',
+        );
+      }
+    });
+  });
+
   group('parseCreditsRows', () {
     test('ignores prose, headers and separator lines', () {
       const markdown = '''
@@ -158,6 +205,61 @@ More prose.
   group('viewLayerImportersOf', () {
     test('finds nothing for a file no view layer references', () {
       expect(viewLayerImportersOf('definitely_not_a_real_file.dart'), isEmpty);
+    });
+  });
+
+  // `viewLayerImportersOf` can only scan the real `lib/`, so the matching
+  // itself is asserted here on literal sources. Without the double-quote
+  // case a view could import a service in a form `flutter analyze
+  // --fatal-infos` accepts while every layering guard stayed green.
+  group('sourceImportsFile', () {
+    test('matches a single-quoted import', () {
+      expect(
+        sourceImportsFile(
+          "import '../data/service/sound_service.dart';",
+          'sound_service.dart',
+        ),
+        isTrue,
+      );
+    });
+
+    test('matches a double-quoted import', () {
+      expect(
+        sourceImportsFile(
+          'import "../data/service/sound_service.dart";',
+          'sound_service.dart',
+        ),
+        isTrue,
+      );
+    });
+
+    test('matches a package: import in either quote style', () {
+      const singleQuoted = "import 'package:phonix/features/learn/data/"
+          "service/sound_service.dart';";
+      const doubleQuoted = 'import "package:phonix/features/learn/data/'
+          'service/sound_service.dart";';
+      expect(sourceImportsFile(singleQuoted, 'sound_service.dart'), isTrue);
+      expect(sourceImportsFile(doubleQuoted, 'sound_service.dart'), isTrue);
+    });
+
+    test('ignores a file whose name merely ends with the needle', () {
+      for (final source in [
+        "import '../data/service/bundled_sound_service.dart';",
+        'import "../data/service/bundled_sound_service.dart";',
+      ]) {
+        expect(sourceImportsFile(source, 'sound_service.dart'), isFalse);
+        expect(sourceImportsFile(source, 'bundled_sound_service.dart'), isTrue);
+      }
+    });
+
+    test('ignores a doc comment that merely names the file', () {
+      expect(
+        sourceImportsFile(
+          '/// See sound_service.dart for the interface.',
+          'sound_service.dart',
+        ),
+        isFalse,
+      );
     });
   });
 }

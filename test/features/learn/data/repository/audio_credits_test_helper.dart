@@ -107,6 +107,20 @@ List<CreditsRow> rowsForPaths(
 ) =>
     rows.where((r) => soundPaths.containsKey(r.key)).toList();
 
+/// Whether [source] contains an import whose path ends in `/[fileName]`.
+///
+/// The match is on the end of a quoted import path, not on the bare name
+/// anywhere in the file. A bare-name search would report a doc comment that
+/// merely mentions the file, and would also report
+/// `bundled_sound_service.dart` as an importer of `sound_service.dart`, since
+/// one name ends with the other.
+///
+/// Both quote styles count. `prefer_single_quotes` is commented out in
+/// `analysis_options.yaml`, so `import "…/sound_service.dart";` passes
+/// `flutter analyze --fatal-infos` and must not slip past the layering guards.
+bool sourceImportsFile(String source, String fileName) =>
+    source.contains("/$fileName'") || source.contains('/$fileName"');
+
 /// Returns the `lib/` files under a `view/` or `viewmodel/` directory that
 /// import [fileName], which the layering rules in `CLAUDE.md` forbid.
 List<String> viewLayerImportersOf(String fileName) {
@@ -116,7 +130,7 @@ List<String> viewLayerImportersOf(String fileName) {
     final isViewOrViewModel =
         entity.path.contains('/view/') || entity.path.contains('/viewmodel/');
     if (!isViewOrViewModel) continue;
-    if (entity.readAsStringSync().contains(fileName)) {
+    if (sourceImportsFile(entity.readAsStringSync(), fileName)) {
       offenders.add(entity.path);
     }
   }
