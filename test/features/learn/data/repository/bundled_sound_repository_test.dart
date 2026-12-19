@@ -6,6 +6,7 @@ import 'package:phonix/features/learn/data/repository/bundled_sound_repository.d
 import 'package:phonix/features/learn/data/repository/sound_repository.dart';
 import 'package:phonix/features/learn/data/service/bundled_sound_service.dart';
 import 'package:phonix/features/learn/data/service/sound_attributions.dart';
+import 'package:phonix/features/learn/data/service/sound_data.dart';
 import 'package:phonix/features/learn/data/service/sound_service.dart';
 import 'package:phonix/features/learn/domain/model/attribution.dart';
 import 'package:phonix/features/learn/domain/model/sound.dart';
@@ -15,34 +16,23 @@ import 'audio_credits_test_helper.dart';
 
 /// A [SoundService] with a hand-written data set.
 ///
-/// The join is the only thing this repository does, so most of these tests
-/// use a fake rather than the 58 bundled clips: a fake makes "a path with no
-/// credit" and "a credit with no path" expressible, which the real bundle
-/// cannot be bent into. It also counts its calls, which is how the
-/// one-fetch-per-read claim in `getAttributedSounds` is checked rather than
-/// just asserted in a comment.
+/// Converting [SoundData] into [BundledSound] is the only thing this
+/// repository does, so most of these tests use a fake rather than the 58
+/// bundled clips: a fake makes "a clip with no credit" and "an aspect the
+/// source has nothing for" expressible, which the real bundle cannot be bent
+/// into. It also records which aspects were asked for, so "the repository
+/// reads only the aspect it was given" is asserted rather than assumed.
 class _FakeSoundService implements SoundService {
-  _FakeSoundService({
-    this.pathsByAspect = const {},
-    this.attributions = const {},
-  });
+  _FakeSoundService({this.soundsByAspect = const {}});
 
-  final Map<SoundAspect, Map<String, String>> pathsByAspect;
-  final Map<String, Attribution> attributions;
+  final Map<SoundAspect, Map<String, SoundData>> soundsByAspect;
 
-  final List<SoundAspect> pathRequests = [];
-  int attributionRequests = 0;
+  final List<SoundAspect> requests = [];
 
   @override
-  Future<Map<String, String>> fetchSoundPaths(SoundAspect aspect) async {
-    pathRequests.add(aspect);
-    return pathsByAspect[aspect] ?? const {};
-  }
-
-  @override
-  Future<Map<String, Attribution>> fetchAttributions() async {
-    attributionRequests++;
-    return attributions;
+  Future<Map<String, SoundData>> fetchSounds(SoundAspect aspect) async {
+    requests.add(aspect);
+    return soundsByAspect[aspect] ?? const {};
   }
 }
 
@@ -119,41 +109,63 @@ void main() {
         expect(
           sounds[key]?.attribution,
           same(attribution),
-          reason: '$key: the credit must survive the join intact',
+          reason: '$key: the credit must survive the conversion intact',
         );
       });
     });
+
+    test('reads only the aspect it was asked for', () async {
+      final fake = _FakeSoundService();
+
+      await BundledSoundRepository(service: fake).getSounds(
+        SoundAspect.aspect3,
+      );
+
+      expect(
+        fake.requests,
+        [SoundAspect.aspect3],
+        reason:
+            'one read must cost one source fetch, or a remote source pays '
+            'for every aspect on every screen',
+      );
+    });
   });
 
-  group('getAttributedSounds', () {
-    test('returns exactly the clips that oblige the app to credit', () async {
-      final attributed = await repository.getAttributedSounds();
+  // #62's credits screen has no credits-only read to call: it sweeps the
+  // aspects itself and keeps the attributed clips. These tests pin that the
+  // sweep reaches every CC-BY clip the app ships, because `CLAUDE.md` →
+  // Audio licensing obliges the app to credit all of them.
+  group('the attributed sweep a credits screen performs', () {
+    Future<Map<String, Sound>> attributedSounds(SoundRepository subject) async {
+      final attributed = <String, Sound>{};
+      for (final aspect in SoundAspect.values) {
+        for (final entry in (await subject.getSounds(aspect)).entries) {
+          if (entry.value.attribution != null) {
+            attributed[entry.key] = entry.value;
+          }
+        }
+      }
+      return attributed;
+    }
+
+    test('finds exactly the clips that oblige the app to credit', () async {
+      final attributed = await attributedSounds(repository);
 
       expect(attributed.keys.toSet(), soundAttributions.keys.toSet());
       expect(attributed, hasLength(24));
     });
 
-    test(
-      'every returned sound has a non-null attribution and a path',
-      () async {
-        (await repository.getAttributedSounds()).forEach((key, sound) {
-          expect(sound.attribution, isNotNull, reason: '$key: attribution');
-          expect(sound.path, isNotEmpty, reason: '$key: asset path');
-        });
-      },
-    );
-
-    test('spans the aspects, so a credits screen needs no aspect', () async {
-      final attributed = await repository.getAttributedSounds();
+    test('spans more than one aspect, so no single read would do', () async {
+      final attributed = (await attributedSounds(repository)).keys.toSet();
       final aspect4 = bundledSoundPathsByAspect['aspect4']!.keys.toSet();
       final aspect5 = bundledSoundPathsByAspect['aspect5']!.keys.toSet();
 
-      expect(attributed.keys.toSet().intersection(aspect4), isNotEmpty);
-      expect(attributed.keys.toSet().intersection(aspect5), isNotEmpty);
+      expect(attributed.intersection(aspect4), isNotEmpty);
+      expect(attributed.intersection(aspect5), isNotEmpty);
     });
 
     test('excludes the CC0 clips', () async {
-      final attributed = await repository.getAttributedSounds();
+      final attributed = await attributedSounds(repository);
 
       expect(attributed, isNot(contains('rain')));
       expect(
@@ -164,17 +176,30 @@ void main() {
       );
     });
 
-    test('asks the source for the credits once, not once per aspect', () async {
-      final fake = _FakeSoundService(
-        pathsByAspect: const {
-          SoundAspect.aspect1: {'one': 'assets/sounds/one.mp3'},
-        },
+    test('every clip it finds has a credit and a path', () async {
+      (await attributedSounds(repository)).forEach((key, sound) {
+        expect(sound.attribution, isNotNull, reason: '$key: attribution');
+        expect(
+          sound,
+          isA<BundledSound>()
+              .having((s) => s.path, 'path', isNotEmpty),
+          reason: '$key: asset path',
+        );
+      });
+    });
+
+    test('finds nothing when the source credits nothing', () async {
+      final subject = BundledSoundRepository(
+        service: _FakeSoundService(
+          soundsByAspect: const {
+            SoundAspect.aspect1: {
+              'one': (path: 'assets/sounds/one.mp3', attribution: null),
+            },
+          },
+        ),
       );
 
-      await BundledSoundRepository(service: fake).getAttributedSounds();
-
-      expect(fake.attributionRequests, 1);
-      expect(fake.pathRequests, SoundAspect.values);
+      expect(await attributedSounds(subject), isEmpty);
     });
   });
 
@@ -191,15 +216,14 @@ void main() {
       }
     });
 
-    test('joins only what the injected service provides', () async {
+    test('converts only what the injected service provides', () async {
       final fake = _FakeSoundService(
-        pathsByAspect: const {
+        soundsByAspect: const {
           SoundAspect.aspect1: {
-            'one': 'assets/sounds/one.mp3',
-            'two': 'assets/sounds/two.mp3',
+            'one': (path: 'assets/sounds/one.mp3', attribution: null),
+            'two': (path: 'assets/sounds/two.mp3', attribution: _credit),
           },
         },
-        attributions: const {'two': _credit},
       );
       final subject = BundledSoundRepository(service: fake);
 
@@ -208,8 +232,8 @@ void main() {
       expect(sounds.keys, ['one', 'two']);
       expect(sounds['one']!.path, 'assets/sounds/one.mp3');
       expect(sounds['one']!.attribution, isNull);
+      expect(sounds['two']!.path, 'assets/sounds/two.mp3');
       expect(sounds['two']!.attribution, same(_credit));
-      expect((await subject.getAttributedSounds()).keys, ['two']);
     });
 
     test('an aspect the source has no sounds for comes back empty', () async {
@@ -218,26 +242,12 @@ void main() {
       expect(await subject.getSounds(SoundAspect.aspect6), isEmpty);
     });
 
-    test('ignores a credit whose key has no path', () async {
-      final subject = BundledSoundRepository(
-        service: _FakeSoundService(attributions: const {'ghost': _credit}),
-      );
-
-      expect(
-        await subject.getSounds(SoundAspect.aspect1),
-        isEmpty,
-        reason: 'a credit alone must not conjure a playable sound',
-      );
-      expect(await subject.getAttributedSounds(), isEmpty);
-    });
-
     test('an empty source yields no sounds', () async {
       final subject = BundledSoundRepository(service: _FakeSoundService());
 
       for (final aspect in SoundAspect.values) {
         expect(await subject.getSounds(aspect), isEmpty);
       }
-      expect(await subject.getAttributedSounds(), isEmpty);
     });
   });
 
@@ -247,10 +257,11 @@ void main() {
       () async {
         final SoundRepository subject = BundledSoundRepository(
           service: _FakeSoundService(
-            pathsByAspect: const {
-              SoundAspect.aspect1: {'one': 'assets/sounds/one.mp3'},
+            soundsByAspect: const {
+              SoundAspect.aspect1: {
+                'one': (path: 'assets/sounds/one.mp3', attribution: _credit),
+              },
             },
-            attributions: const {'one': _credit},
           ),
         );
 
@@ -258,7 +269,6 @@ void main() {
 
         expect(sounds['one'], isA<Sound>());
         expect(sounds['one']!.attribution, same(_credit));
-        expect((await subject.getAttributedSounds()).keys, ['one']);
       },
     );
 

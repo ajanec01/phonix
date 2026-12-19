@@ -1,19 +1,17 @@
-import '../../domain/model/attribution.dart';
 import '../../domain/model/sound.dart';
 import '../../domain/model/sound_aspect.dart';
 import '../service/bundled_sound_service.dart';
 import '../service/sound_service.dart';
 import 'sound_repository.dart';
 
-/// Joins the bundled asset paths to their attribution data.
+/// Turns the bundled sound data into domain models.
 ///
-/// [SoundService] says where each clip lives and which clips carry a credit.
-/// Neither half answers the question a caller actually has — "what is this
-/// sound, and does playing it oblige us to credit anyone?" — so this
-/// repository joins them into [BundledSound]s and is the only place outside
-/// `data/` that should know either source exists.
+/// [SoundService] answers in [SoundData] records — raw path plus raw credit —
+/// which is the shape a source holds, not the shape the app reasons about.
+/// This repository converts them into [BundledSound]s and is the only place
+/// outside `data/` that should know the service exists.
 ///
-/// Every read here resolves immediately because the bundled sources are
+/// Every read here resolves immediately because the bundled source is made of
 /// compile-time constants. The [SoundRepository] contract is still async, so
 /// that a remote source — or a mixed one that streams a single aspect — can
 /// replace or sit beside this class without any consumer changing.
@@ -31,48 +29,11 @@ class BundledSoundRepository implements SoundRepository {
   /// `attribution` is populated only for the clips the service credits; a
   /// CC0 clip comes back with it null.
   @override
-  Future<Map<String, BundledSound>> getSounds(SoundAspect aspect) async =>
-      _join(
-        await _service.fetchSoundPaths(aspect),
-        await _service.fetchAttributions(),
-      );
-
-  /// Every sound, across every aspect, that obliges the app to show a credit.
-  ///
-  /// This is what an in-app credits screen lists: `CLAUDE.md` → Audio
-  /// licensing requires every CC-BY clip to be credited where app users can
-  /// see it, and nothing else has to appear there.
-  ///
-  /// The credits are fetched once and joined against each aspect's paths in
-  /// turn, rather than by calling [getSounds] per aspect, so a remote source
-  /// is asked for them once instead of once per aspect.
-  @override
-  Future<Map<String, BundledSound>> getAttributedSounds() async {
-    final attributions = await _service.fetchAttributions();
-    final attributed = <String, BundledSound>{};
-    for (final aspect in SoundAspect.values) {
-      final sounds = _join(
-        await _service.fetchSoundPaths(aspect),
-        attributions,
-      );
-      for (final entry in sounds.entries) {
-        if (entry.value.attribution != null) {
-          attributed[entry.key] = entry.value;
-        }
-      }
-    }
-    return attributed;
-  }
-
-  /// Pairs each path with its credit, where the clip has one.
-  Map<String, BundledSound> _join(
-    Map<String, String> paths,
-    Map<String, Attribution> attributions,
-  ) => {
-    for (final entry in paths.entries)
+  Future<Map<String, BundledSound>> getSounds(SoundAspect aspect) async => {
+    for (final entry in (await _service.fetchSounds(aspect)).entries)
       entry.key: BundledSound(
-        path: entry.value,
-        attribution: attributions[entry.key],
+        path: entry.value.path,
+        attribution: entry.value.attribution,
       ),
   };
 }

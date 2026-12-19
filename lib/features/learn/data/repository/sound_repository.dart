@@ -28,15 +28,15 @@ import '../../domain/model/sound_aspect.dart';
 /// [BundledSoundRepository] narrows the return type for callers that do want
 /// the asset path.
 abstract class SoundRepository {
-  /// The sounds for [aspect], keyed by sound key.
-  Future<Map<String, Sound>> getSounds(SoundAspect aspect);
-
-  /// Every sound, across every aspect, whose licence obliges the app to show
-  /// a credit.
+  /// The sounds for [aspect], keyed by sound key, each carrying the credit
+  /// its licence obliges the app to show.
   ///
-  /// Not per-aspect: the obligation in `CLAUDE.md` → Audio licensing is to
-  /// credit every CC-BY clip the app ships, so a credits screen that listed
-  /// one aspect at a time would discharge it only if the user visited them
-  /// all.
-  Future<Map<String, Sound>> getAttributedSounds();
+  /// This is the only read. A sound and its credit are one thing, so there is
+  /// no separate credits-only call: a consumer that wants every clip the app
+  /// must credit — #62's screen is the one — walks [SoundAspect.values] and
+  /// keeps the sounds whose `attribution` is non-null. That matters, because
+  /// `CLAUDE.md` → Audio licensing obliges the app to credit every CC-BY clip
+  /// it ships; a credits screen that showed one aspect at a time would
+  /// discharge the obligation only if the user visited them all.
+  Future<Map<String, Sound>> getSounds(SoundAspect aspect);
 }

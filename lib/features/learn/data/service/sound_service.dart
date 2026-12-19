@@ -1,7 +1,7 @@
-import '../../domain/model/attribution.dart';
 import '../../domain/model/sound_aspect.dart';
+import 'sound_data.dart';
 
-/// The raw sound data a [SoundRepository] joins into domain models.
+/// The raw sound data a [SoundRepository] turns into domain models.
 ///
 /// Abstract so the repository depends on the capability rather than on the
 /// compile-time maps behind it: a repository test passes a fake with two
@@ -14,17 +14,13 @@ import '../../domain/model/sound_aspect.dart';
 /// synchronous contract here would make the repository unable to hold one. A
 /// bundled implementation satisfies it by completing immediately.
 ///
-/// The two halves stay separate because they are separate data: every clip
-/// has a path, only the CC-BY ones have a credit. Joining them is the
-/// repository's job, not this layer's.
+/// One method, not one per field. Everything the source knows about a sound
+/// arrives together as a [SoundData]; see that typedef for why.
 abstract class SoundService {
-  /// The sound keys [aspect] can play, each mapped to its asset path.
-  Future<Map<String, String>> fetchSoundPaths(SoundAspect aspect);
-
-  /// The credit each CC-BY clip obliges the app to show, keyed by sound key,
-  /// across every aspect.
+  /// Everything the source knows about [aspect]'s sounds, keyed by sound key.
   ///
-  /// A key absent here is CC0 and needs no credit, so callers must treat a
-  /// missing entry as "no attribution", not as missing data.
-  Future<Map<String, Attribution>> fetchAttributions();
+  /// A key absent from the result is a sound this source cannot serve for
+  /// this aspect. A key present with a null `attribution` is a CC0 clip that
+  /// needs no credit, not a clip whose credit is missing.
+  Future<Map<String, SoundData>> fetchSounds(SoundAspect aspect);
 }
