@@ -41,6 +41,13 @@ class _FakeCurriculumRepository extends CurriculumRepository {
 // Fake audio service — records every call in order
 // ---------------------------------------------------------------------------
 
+/// Models the [AudioService] contract a real player keeps: [play] resolves
+/// when the clip *starts*, and the clip reaching its own end is a separate,
+/// later event on [playbackComplete] that only [endClip] fires.
+///
+/// The distinction is the whole point of the fake. A fake whose `play()`
+/// stood in for the end of the clip would let a ViewModel that published the
+/// playing aspect only after the clip finished pass its tests.
 class _RecordingAudioService implements AudioService {
   _RecordingAudioService({
     this.failPlay = false,
@@ -51,20 +58,41 @@ class _RecordingAudioService implements AudioService {
   final bool failStop;
   final List<String> calls = [];
 
+  final StreamController<void> _completions = StreamController<void>.broadcast();
+
+  /// Whether a clip is sounding: set by [play], cleared by [stop] or
+  /// [endClip], exactly as a real player's `playing` flag behaves.
+  bool isSounding = false;
+
+  /// Ends the sounding clip the way the audio running out does — the only
+  /// ending the ViewModel does not already know about.
+  void endClip() {
+    isSounding = false;
+    _completions.add(null);
+  }
+
   @override
   Future<void> play(String assetPath) async {
     calls.add('play:$assetPath');
     if (failPlay) throw Exception('play failed');
+    isSounding = true;
   }
 
   @override
   Future<void> stop() async {
     calls.add('stop');
     if (failStop) throw Exception('stop failed');
+    isSounding = false;
   }
 
   @override
-  Future<void> dispose() async => calls.add('dispose');
+  Future<void> dispose() async {
+    calls.add('dispose');
+    _completions.close();
+  }
+
+  @override
+  Stream<void> get playbackComplete => _completions.stream;
 }
 
 // ---------------------------------------------------------------------------
@@ -503,6 +531,176 @@ void main() {
       expect(vm.state, isA<AspectStateLoading>());
       expect(notifications, 0);
       vm.dispose();
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // The window in which a clip is audible
+  // -------------------------------------------------------------------------
+
+  group('AspectViewModel — while a clip is sounding', () {
+    test('publishes the playing aspect for the whole time it is audible',
+        () async {
+      // The regression this group exists for. `AudioPlayer.play()`'s future
+      // completes only when the clip ends, so a ViewModel that awaited
+      // playback itself would publish the aspect at the moment the sound
+      // stopped — leaving the card showing a play control throughout, and
+      // a stop control only once there was nothing left to stop.
+      final audio = _RecordingAudioService();
+      final vm = await _loadedViewModel(audioService: audio);
+
+      await vm.play(_aspect(1));
+
+      expect(audio.isSounding, isTrue,
+          reason: 'the fake clip has not reached its end yet');
+      expect(_playing(vm), 1,
+          reason: 'the stop control must be up while the clip is audible');
+      vm.dispose();
+    });
+
+    test('a clip that reaches its own end clears the playing aspect',
+        () async {
+      final audio = _RecordingAudioService();
+      final vm = await _loadedViewModel(audioService: audio);
+      await vm.play(_aspect(1));
+      final states = <int?>[];
+      vm.addListener(() => states.add(_playing(vm)));
+
+      audio.endClip();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(_playing(vm), isNull);
+      expect(states, [null], reason: 'exactly one rebuild, to take it down');
+      vm.dispose();
+    });
+
+    test('a second play is audible under its own aspect number', () async {
+      final audio = _RecordingAudioService();
+      final vm = await _loadedViewModel(audioService: audio);
+      await vm.play(_aspect(1));
+
+      await vm.play(_aspect(2));
+
+      expect(audio.isSounding, isTrue);
+      expect(_playing(vm), 2);
+      vm.dispose();
+    });
+
+    test('its end still clears it after a replay of the same aspect',
+        () async {
+      final audio = _RecordingAudioService();
+      final vm = await _loadedViewModel(audioService: audio);
+      await vm.play(_aspect(1));
+      await vm.play(_aspect(1));
+
+      audio.endClip();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(_playing(vm), isNull);
+      vm.dispose();
+    });
+
+    test('a clip end arriving after stop() changes nothing', () async {
+      final audio = _RecordingAudioService();
+      final vm = await _loadedViewModel(audioService: audio);
+      await vm.play(_aspect(1));
+      await vm.stop();
+      int notifications = 0;
+      vm.addListener(() => notifications++);
+
+      audio.endClip();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(_playing(vm), isNull);
+      expect(notifications, 0);
+      vm.dispose();
+    });
+
+    test('a late clip end from a superseded clip leaves the new one playing',
+        () async {
+      final sounds = _FakeSoundRepository();
+      final audio = _RecordingAudioService();
+      final vm = await _loadedViewModel(
+        soundRepository: sounds,
+        audioService: audio,
+      );
+      await vm.play(_aspect(1));
+
+      // Aspect 2 is mid-flight, so its ticket is taken but not yet cashed in.
+      sounds.gates[SoundAspect.aspect2] = Completer<void>();
+      final pending = vm.play(_aspect(2));
+      audio.endClip();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(_playing(vm), 1,
+          reason: 'the end of the old clip must not pre-empt the new one');
+
+      sounds.gates[SoundAspect.aspect2]!.complete();
+      await pending;
+
+      expect(_playing(vm), 2);
+      vm.dispose();
+    });
+
+    test('a clip end after dispose() does not emit on a disposed ViewModel',
+        () async {
+      final audio = _RecordingAudioService();
+      final vm = await _loadedViewModel(audioService: audio);
+      await vm.play(_aspect(1));
+
+      vm.dispose();
+      // The subscription is cancelled, so this cannot reach the ViewModel;
+      // reaching it would throw, a disposed ChangeNotifier cannot notify.
+      audio.endClip();
+
+      await expectLater(
+        Future<void>.delayed(Duration.zero),
+        completes,
+      );
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // The player is built only when something can actually play
+  // -------------------------------------------------------------------------
+
+  group('AspectViewModel — default audio repository', () {
+    testWidgets('is not built for a phase whose aspects can never play',
+        (tester) async {
+      // No injected repository, so any player this ViewModel holds is a real
+      // one. Phase 2 draws no preview control at all, and allocating a
+      // platform player for it would be waste that nothing can ever use.
+      final vm = AspectViewModel(
+        repository: _FakeCurriculumRepository(aspects: [_aspect(1)]),
+        phaseNumber: 2,
+      );
+      await vm.load();
+
+      await vm.play(_aspect(1));
+      await vm.stop();
+
+      expect(_playing(vm), isNull);
+      expect(vm.dispose, returnsNormally);
+      await tester.pump();
+    });
+
+    testWidgets('is built on the first play of an aspect that can play',
+        (tester) async {
+      // The aspect has no clips, so this reaches the player and its
+      // clip-ended stream but never asks it to load anything — a real player
+      // has no platform under it in a test, and loading would never return.
+      final vm = AspectViewModel(
+        repository: _FakeCurriculumRepository(aspects: [_aspect(1)]),
+        phaseNumber: 1,
+        soundRepository: _FakeSoundRepository(emptyFor: {SoundAspect.aspect1}),
+      );
+      await vm.load();
+
+      await expectLater(vm.play(_aspect(1)), completes);
+
+      expect(_playing(vm), isNull);
+      vm.dispose();
+      await tester.pump();
     });
   });
 

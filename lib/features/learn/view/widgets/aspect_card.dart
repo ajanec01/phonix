@@ -50,6 +50,16 @@ class AspectCard extends StatelessWidget {
             ),
           ),
         );
+    final chevron = Icon(CupertinoIcons.chevron_right,
+        size: 14, color: chevronColor);
+    // A card with a preview control carries two trailing elements, and the
+    // chevron is the outer one — Apple puts the disclosure chevron last and
+    // any row-level accessory button to its left. It can only sit there as a
+    // sibling of the navigate region, so on those cards it loses its own tap
+    // target; the rest of the row still navigates. On a card without a
+    // preview it stays inside the navigate region, where it is tappable.
+    final hasPreview = onPlayPressed != null;
+
     // The preview control is a sibling of the navigate region, not a child of
     // it: `CLAUDE.md` → Accessibility asks every interactive element to be
     // reachable on its own, and an interactive node nested inside the card's
@@ -115,26 +125,29 @@ class AspectCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Icon(CupertinoIcons.chevron_right,
-                          size: 14, color: chevronColor),
+                      if (!hasPreview) ...[
+                        const SizedBox(width: 8),
+                        chevron,
+                      ],
                     ],
                   ),
                 ),
               ),
             ),
           ),
-          if (onPlayPressed != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: _PreviewButton(
-                aspectTitle: aspect.title,
-                isPlaying: isPlaying,
-                color: color,
-                foregroundColor: foregroundColor,
-                onPressed: onPlayPressed!,
-              ),
+          if (hasPreview) ...[
+            _PreviewButton(
+              aspectTitle: aspect.title,
+              isPlaying: isPlaying,
+              color: color,
+              foregroundColor: foregroundColor,
+              onPressed: onPlayPressed!,
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 16, 0),
+              child: chevron,
+            ),
+          ],
         ],
       ),
     );

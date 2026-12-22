@@ -25,13 +25,33 @@ class AspectViewModel extends ViewModel<AspectState> {
     required this._phaseNumber,
     this._soundRepository = const BundledSoundRepository(),
     AudioRepository? audioRepository,
-  }) : _audioRepository = audioRepository ?? AudioRepository(),
-       super(AspectStateLoading());
+  }) : super(AspectStateLoading()) {
+    if (audioRepository != null) _attachAudio(audioRepository);
+  }
 
   final CurriculumRepository _repository;
   final int _phaseNumber;
   final SoundRepository _soundRepository;
-  final AudioRepository _audioRepository;
+
+  /// The player, or `null` until something actually needs one.
+  ///
+  /// Built on first use rather than in the constructor because only Phase 1's
+  /// Aspects 1–6 can ever play: every other phase would otherwise allocate a
+  /// real `AudioPlayer`, and a platform player, for a control it never draws.
+  AudioRepository? _audio;
+
+  /// Tells this ViewModel a clip has reached its own end.
+  StreamSubscription<void>? _completions;
+
+  AudioRepository get _audioRepository =>
+      _audio ?? _attachAudio(AudioRepository());
+
+  /// Adopts [repository] as the player and starts listening for clip ends.
+  AudioRepository _attachAudio(AudioRepository repository) {
+    _audio = repository;
+    _completions = repository.playbackComplete.listen(_onPlaybackComplete);
+    return repository;
+  }
 
   /// Counts [play] calls so a superseded one cannot finish.
   ///
@@ -42,6 +62,13 @@ class AspectViewModel extends ViewModel<AspectState> {
   /// and abandons itself the moment a newer call, [stop] or [dispose] takes
   /// another.
   int _playRequest = 0;
+
+  /// The [_playRequest] whose clip is the one currently playing.
+  ///
+  /// Starts at a value no request can take, so a clip end arriving before
+  /// anything has been asked for is ignored rather than treated as the end
+  /// of a clip that never started.
+  int _playingRequest = -1;
 
   Future<void> load() async {
     emit(AspectStateLoading());
@@ -67,13 +94,23 @@ class AspectViewModel extends ViewModel<AspectState> {
   /// audible. An aspect with no bundled sounds, a sound set that comes back
   /// empty, or a failure anywhere in the chain leaves nothing playing rather
   /// than a card stuck showing a stop control.
+  ///
+  /// [AudioRepository.play] resolves when the clip *starts*, so the aspect is
+  /// published as playing for the whole time it is audible; the clip reaching
+  /// its own end clears it again through [_onPlaybackComplete].
   Future<void> play(Aspect aspect) async {
     final soundAspect = _soundAspectFor(aspect);
     if (soundAspect == null) return;
 
+    // Resolved past the guard above, and only there: an aspect that can never
+    // play must not cost a player, and from this line on one is certainly
+    // wanted. Resolving it here also puts the clip-ended listener in place
+    // before any clip of this ViewModel's can start.
+    final audio = _audioRepository;
+
     final request = ++_playRequest;
     try {
-      await _audioRepository.stop();
+      await audio.stop();
       if (request != _playRequest) return;
 
       final sounds = await _soundRepository.getSounds(soundAspect);
@@ -85,8 +122,9 @@ class AspectViewModel extends ViewModel<AspectState> {
         return;
       }
 
-      await _audioRepository.play(path);
+      await audio.play(path);
       if (request != _playRequest) return;
+      _playingRequest = request;
       _setPlaying(aspect.number);
     } catch (_) {
       if (request == _playRequest) _setPlaying(null);
@@ -102,7 +140,21 @@ class AspectViewModel extends ViewModel<AspectState> {
     // Taking a ticket abandons any play() still in flight, so a clip cannot
     // start after the user has asked for silence.
     _playRequest++;
-    await _audioRepository.stop().onError<Object>((_, _) {});
+    // Read the field, not the getter: with no player built yet there is
+    // nothing playing to stop, and building one to stop it would undo the
+    // whole point of deferring it.
+    await _audio?.stop().onError<Object>((_, _) {});
+    _setPlaying(null);
+  }
+
+  /// Clears the playing aspect when its clip has run to its own end.
+  ///
+  /// Only for the clip that is still the current one: a [stop], a newer
+  /// [play] or a [dispose] has already taken a fresh ticket and cleared or
+  /// replaced the state itself, and a late event from the clip it replaced
+  /// must not undo that.
+  void _onPlaybackComplete(void _) {
+    if (_playRequest != _playingRequest) return;
     _setPlaying(null);
   }
 
@@ -153,11 +205,16 @@ class AspectViewModel extends ViewModel<AspectState> {
   ///
   /// Both calls are asynchronous and `dispose` is not, so the chain is left
   /// running and its outcome ignored: the player is being discarded, and an
-  /// error from either call has nowhere left to be shown.
+  /// error from either call has nowhere left to be shown. A ViewModel that
+  /// never built a player has nothing to release.
   @override
   void dispose() {
     _playRequest++;
-    _audioRepository.stop().whenComplete(_audioRepository.dispose).ignore();
+    // Cancelled before the player is torn down, so no clip end can arrive to
+    // emit on a ViewModel that is already disposed.
+    _completions?.cancel();
+    final audio = _audio;
+    if (audio != null) audio.stop().whenComplete(audio.dispose).ignore();
     super.dispose();
   }
 }

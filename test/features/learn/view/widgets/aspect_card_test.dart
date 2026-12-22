@@ -444,5 +444,47 @@ void main() {
       final icon = tester.widget<Icon>(find.byIcon(CupertinoIcons.play_fill));
       expect(icon.color, AppColors.phase3OnLight);
     });
+
+    testWidgets('the chevron stays the outermost trailing element',
+        (tester) async {
+      // Apple puts the disclosure chevron last and any row-level accessory
+      // button to its left, so a card with a preview reads "… ▶ ›".
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+          onPlayPressed: () {},
+        )),
+      );
+
+      final chevronX =
+          tester.getCenter(find.byIcon(CupertinoIcons.chevron_right)).dx;
+      final buttonX = tester.getCenter(find.byType(SemanticButton)).dx;
+      expect(chevronX, greaterThan(buttonX));
+    });
+
+    testWidgets('a card with no preview keeps the chevron inside the '
+        'navigable region', (tester) async {
+      // There it is part of the tap target, which is worth more than the
+      // ordering it would gain by moving out.
+      final observer = _RecordingNavigatorObserver();
+      await tester.pumpWidget(
+        _wrap(
+          AspectCard(
+            aspect: _aspect(),
+            color: AppColors.phase1,
+            foregroundColor: AppColors.phase1OnLight,
+          ),
+          observer: observer,
+        ),
+      );
+
+      await tester.tap(find.byIcon(CupertinoIcons.chevron_right));
+      await tester.pumpAndSettle();
+
+      expect(observer.pushed, hasLength(2), reason: 'the card navigated');
+      expect(find.byType(AspectScreen), findsOneWidget);
+    });
   });
 }

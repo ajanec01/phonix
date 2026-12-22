@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,17 +45,41 @@ class _FakeCurriculumRepository extends CurriculumRepository {
 // Fake audio and sound layers (no real player in a widget test)
 // ---------------------------------------------------------------------------
 
+/// [play] resolves when the clip starts, as a real player's does; the clip
+/// running out is a separate event only [endClip] fires.
 class _FakeAudioService implements AudioService {
   final List<String> calls = [];
+  final StreamController<void> _completions = StreamController<void>.broadcast();
+
+  /// Whether a clip is sounding right now.
+  bool isSounding = false;
+
+  /// Ends the sounding clip the way the audio running out does.
+  void endClip() {
+    isSounding = false;
+    _completions.add(null);
+  }
 
   @override
-  Future<void> play(String assetPath) async => calls.add('play:$assetPath');
+  Future<void> play(String assetPath) async {
+    calls.add('play:$assetPath');
+    isSounding = true;
+  }
 
   @override
-  Future<void> stop() async => calls.add('stop');
+  Future<void> stop() async {
+    calls.add('stop');
+    isSounding = false;
+  }
 
   @override
-  Future<void> dispose() async => calls.add('dispose');
+  Future<void> dispose() async {
+    calls.add('dispose');
+    _completions.close();
+  }
+
+  @override
+  Stream<void> get playbackComplete => _completions.stream;
 }
 
 class _FakeSoundRepository implements SoundRepository {
@@ -325,6 +351,55 @@ void main() {
       // Tear the screen down so the real player is released.
       await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
       await tester.pump();
+    });
+
+    testWidgets('the stop control stays up for as long as the clip sounds',
+        (tester) async {
+      // The behaviour the definition of done asks for, and the one a fake
+      // whose play() stood in for the end of the clip would hide: the
+      // control has to offer "stop" while there is still something to stop.
+      final audio = _FakeAudioService();
+      final vm = _FakeAspectViewModel(
+        AspectStateLoaded(aspects: [_aspect(1)]),
+        audio: audio,
+      );
+      await tester.pumpWidget(_wrap(vm));
+      await tester.pump();
+
+      await tester.tap(_previewButtons());
+      await tester.pumpAndSettle();
+
+      expect(audio.isSounding, isTrue);
+      expect(find.byIcon(CupertinoIcons.stop_fill), findsOneWidget);
+      expect(
+        tester.getSemantics(_previewButtons()).label,
+        'Stop preview sound',
+      );
+    });
+
+    testWidgets('the control returns to play when the clip runs out',
+        (tester) async {
+      final audio = _FakeAudioService();
+      final vm = _FakeAspectViewModel(
+        AspectStateLoaded(aspects: [_aspect(1)]),
+        audio: audio,
+      );
+      await tester.pumpWidget(_wrap(vm));
+      await tester.pump();
+      await tester.tap(_previewButtons());
+      await tester.pumpAndSettle();
+
+      audio.endClip();
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(CupertinoIcons.play_fill), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.stop_fill), findsNothing);
+      expect(
+        tester.getSemantics(_previewButtons()).label,
+        'Play preview sound for Aspect 1',
+      );
+      // A clip that ran out needs no stop call; the player already stopped.
+      expect(audio.calls, ['stop', 'play:assets/sounds/aspect1/first.mp3']);
     });
 
     testWidgets('leaving the screen stops and releases the player',

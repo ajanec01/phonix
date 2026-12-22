@@ -19,7 +19,15 @@ class AudioRepository {
 
   final AudioService _service;
 
+  /// Starts [assetPath], resolving once the clip has started playing — not
+  /// when it ends. Listen to [playbackComplete] for that.
   Future<void> play(String assetPath) => _service.play(assetPath);
+
   Future<void> stop() => _service.stop();
   Future<void> dispose() => _service.dispose();
+
+  /// Emits once each time a clip reaches its own end, so a caller showing a
+  /// stop control can take it down again. A clip ended by [stop], or by
+  /// starting another, emits nothing.
+  Stream<void> get playbackComplete => _service.playbackComplete;
 }
