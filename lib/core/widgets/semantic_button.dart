@@ -10,7 +10,10 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// When [semanticLabel] is non-null and non-empty, it overrides any label
 /// computed from descendant semantics — the descendants are excluded so a
-/// single, explicit label is announced.
+/// single, explicit label is announced. The tap action is then declared on
+/// this widget's own node, because that exclusion also drops the descendant
+/// `GestureDetector`'s — and a labelled button a screen reader cannot
+/// activate is worse than an unlabelled one.
 class SemanticButton extends StatefulWidget {
   const SemanticButton({
     super.key,
@@ -51,6 +54,11 @@ class _SemanticButtonState extends State<SemanticButton> {
       button: true,
       label: hasLabel ? widget.semanticLabel : null,
       hint: widget.semanticHint,
+      // Only when the descendants — and with them the `GestureDetector`'s own
+      // tap action — are excluded: declaring it in both places would leave
+      // two conflicting configurations that cannot be merged, and the node
+      // would lose the label it computes from its children.
+      onTap: hasLabel ? _activate : null,
       excludeSemantics: hasLabel,
       child: FocusableActionDetector(
         focusNode: widget.focusNode,
