@@ -62,6 +62,16 @@ void main() {
     });
   });
 
+  group('AudioRepository default service', () {
+    testWidgets('builds its own player when none is injected', (tester) async {
+      // The default is what lets a ViewModel hold this repository without
+      // importing anything from `data/service/`, which `CLAUDE.md` →
+      // Dependency rules forbids above the data layer.
+      expect(AudioRepository.new, returnsNormally);
+      await tester.pump();
+    });
+  });
+
   group('AudioRepository.dispose', () {
     test('delegates to service.dispose once', () async {
       when(() => service.dispose()).thenAnswer((_) async {});

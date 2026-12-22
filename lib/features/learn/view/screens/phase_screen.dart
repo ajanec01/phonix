@@ -52,6 +52,21 @@ class _PhaseScreenState extends State<PhaseScreen> {
     super.dispose();
   }
 
+  /// Starts [aspect]'s preview clip, or stops it when it is the one playing.
+  ///
+  /// The ViewModel owns playback; this only reads the state it already
+  /// publishes to decide which of the two the tap means.
+  void _togglePreview(Aspect aspect) {
+    final state = _viewModel.state;
+    final isPlaying =
+        state is AspectStateLoaded && state.playingAspectNumber == aspect.number;
+    if (isPlaying) {
+      _viewModel.stop();
+    } else {
+      _viewModel.play(aspect);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final phase = widget.phase;
@@ -90,10 +105,14 @@ class _PhaseScreenState extends State<PhaseScreen> {
                   AspectStateLoading() => _AspectsLoading(),
                   AspectStateLoaded(:final aspects) when aspects.isEmpty =>
                     const SizedBox.shrink(),
-                  AspectStateLoaded(:final aspects) => _AspectsList(
+                  AspectStateLoaded(:final aspects, :final playingAspectNumber) =>
+                    _AspectsList(
                       aspects: aspects,
                       color: color,
                       foregroundColor: foregroundColor,
+                      playingAspectNumber: playingAspectNumber,
+                      canPlay: _viewModel.canPlay,
+                      onPlayPressed: _togglePreview,
                     ),
                   AspectStateError() => const SizedBox.shrink(),
                 };
@@ -149,10 +168,23 @@ class _AspectsList extends StatelessWidget {
     required this.aspects,
     required this.color,
     required this.foregroundColor,
+    required this.playingAspectNumber,
+    required this.canPlay,
+    required this.onPlayPressed,
   });
   final List<Aspect> aspects;
   final Color color;
   final Color foregroundColor;
+
+  /// The aspect whose preview clip is playing, or `null` when none is.
+  final int? playingAspectNumber;
+
+  /// Whether an aspect has a preview clip at all; the ones that do not get no
+  /// control.
+  final bool Function(Aspect) canPlay;
+
+  /// Toggles an aspect's preview clip.
+  final void Function(Aspect) onPlayPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +201,10 @@ class _AspectsList extends StatelessWidget {
               aspect: aspects[i],
               color: color,
               foregroundColor: foregroundColor,
+              isPlaying: playingAspectNumber == aspects[i].number,
+              onPlayPressed: canPlay(aspects[i])
+                  ? () => onPlayPressed(aspects[i])
+                  : null,
             ),
           ],
         ],

@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phonix/core/widgets/semantic_button.dart';
 import 'package:phonix/features/learn/domain/model/aspect.dart';
 import 'package:phonix/features/learn/view/screens/aspect_screen.dart';
 import 'package:phonix/features/learn/view/widgets/aspect_card.dart';
@@ -210,9 +211,7 @@ void main() {
         find
             .descendant(
               of: find.byType(AspectCard),
-              matching: find.byWidgetPredicate(
-                (w) => w is Container && w.padding == const EdgeInsets.all(16),
-              ),
+              matching: find.byType(Container),
             )
             .first,
       );
@@ -247,7 +246,9 @@ void main() {
         )),
       );
 
-      final node = tester.getSemantics(find.byType(AspectCard));
+      // The navigate region, not the card root: the preview control is a
+      // sibling of it, so the card itself no longer carries the node.
+      final node = tester.getSemantics(find.text(aspect.title));
       final data = node.getSemanticsData();
       expect(
         node,
@@ -258,6 +259,190 @@ void main() {
       expect(data.label, contains(aspect.description));
 
       handle.dispose();
+    });
+  });
+
+  group('AspectCard preview control', () {
+    testWidgets('is absent when onPlayPressed is null', (tester) async {
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+        )),
+      );
+
+      expect(find.byType(SemanticButton), findsNothing);
+      expect(find.byIcon(CupertinoIcons.play_fill), findsNothing);
+      expect(find.byIcon(CupertinoIcons.stop_fill), findsNothing);
+    });
+
+    testWidgets('shows a play icon and calls onPlayPressed when tapped',
+        (tester) async {
+      int taps = 0;
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+          onPlayPressed: () => taps++,
+        )),
+      );
+
+      expect(find.byIcon(CupertinoIcons.play_fill), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.stop_fill), findsNothing);
+
+      await tester.tap(find.byType(SemanticButton));
+
+      expect(taps, 1);
+    });
+
+    testWidgets('shows a stop icon while this aspect is playing',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+          isPlaying: true,
+          onPlayPressed: () {},
+        )),
+      );
+
+      expect(find.byIcon(CupertinoIcons.stop_fill), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.play_fill), findsNothing);
+    });
+
+    testWidgets('is a button labelled for the aspect it previews',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final aspect = _aspect(title: 'Rhyming Games');
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: aspect,
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+          onPlayPressed: () {},
+        )),
+      );
+
+      expect(
+        tester.getSemantics(find.byType(SemanticButton)),
+        isSemantics(
+          isButton: true,
+          hasTapAction: true,
+          label: 'Play preview sound for Rhyming Games',
+        ),
+      );
+
+      handle.dispose();
+    });
+
+    testWidgets('is labelled "Stop preview sound" while playing',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+          isPlaying: true,
+          onPlayPressed: () {},
+        )),
+      );
+
+      expect(
+        tester.getSemantics(find.byType(SemanticButton)),
+        isSemantics(
+          isButton: true,
+          hasTapAction: true,
+          label: 'Stop preview sound',
+        ),
+      );
+
+      handle.dispose();
+    });
+
+    testWidgets(
+        'is a sibling of the navigate region: it does not navigate, and the '
+        'card node does not absorb its label', (tester) async {
+      final handle = tester.ensureSemantics();
+      final aspect = _aspect(title: 'Rhyming Games');
+      final observer = _RecordingNavigatorObserver();
+      await tester.pumpWidget(
+        _wrap(
+          AspectCard(
+            aspect: aspect,
+            color: AppColors.phase1,
+            foregroundColor: AppColors.phase1OnLight,
+            onPlayPressed: () {},
+          ),
+          observer: observer,
+        ),
+      );
+
+      await tester.tap(find.byType(SemanticButton));
+      await tester.pumpAndSettle();
+
+      expect(observer.pushed.whereType<CupertinoPageRoute>(), isEmpty);
+
+      final cardNode = tester.getSemantics(find.text(aspect.title));
+      expect(cardNode.getSemanticsData().label, isNot(contains('preview')));
+
+      handle.dispose();
+    });
+
+    testWidgets('tapping the card body still navigates when a preview button '
+        'is shown', (tester) async {
+      final observer = _RecordingNavigatorObserver();
+      await tester.pumpWidget(
+        _wrap(
+          AspectCard(
+            aspect: _aspect(),
+            color: AppColors.phase1,
+            foregroundColor: AppColors.phase1OnLight,
+            onPlayPressed: () {},
+          ),
+          observer: observer,
+        ),
+      );
+
+      await tester.tap(find.text('Listening Walk'));
+      await tester.pumpAndSettle();
+
+      expect(observer.pushed.whereType<CupertinoPageRoute>(), hasLength(1));
+    });
+
+    testWidgets(
+        'uses the card colour pair: supplied color at 12% behind a '
+        'foregroundColor icon', (tester) async {
+      const color = AppColors.phase3;
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: color,
+          foregroundColor: AppColors.phase3OnLight,
+          onPlayPressed: () {},
+        )),
+      );
+
+      final button = tester.widget<Container>(
+        find.descendant(
+          of: find.byType(SemanticButton),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Container &&
+                w.constraints?.maxWidth == 44 &&
+                w.constraints?.maxHeight == 44,
+          ),
+        ),
+      );
+      final decoration = button.decoration as BoxDecoration;
+      expect(decoration.color, color.withValues(alpha: 0.12));
+      expect(decoration.shape, BoxShape.circle);
+
+      final icon = tester.widget<Icon>(find.byIcon(CupertinoIcons.play_fill));
+      expect(icon.color, AppColors.phase3OnLight);
     });
   });
 }
