@@ -139,11 +139,16 @@ class AspectViewModel extends ViewModel<AspectState> {
   Future<void> stop() async {
     // Taking a ticket abandons any play() still in flight, so a clip cannot
     // start after the user has asked for silence.
-    _playRequest++;
+    final request = ++_playRequest;
     // Read the field, not the getter: with no player built yet there is
     // nothing playing to stop, and building one to stop it would undo the
     // whole point of deferring it.
     await _audio?.stop().onError<Object>((_, _) {});
+    // Asking a platform player to stop takes a whole event-loop turn, and
+    // the screen can be left — or a new clip asked for — inside it. Whoever
+    // took the next ticket has already set the state it wants, and after a
+    // dispose() there is no ViewModel left to emit on at all.
+    if (request != _playRequest) return;
     _setPlaying(null);
   }
 

@@ -64,6 +64,13 @@ class _RecordingAudioService implements AudioService {
   /// [endClip], exactly as a real player's `playing` flag behaves.
   bool isSounding = false;
 
+  /// Holds [stop] open until the test completes it.
+  ///
+  /// A platform player answers a stop a whole event-loop turn later, not in
+  /// the next microtask, so this is the window in which the screen can be
+  /// left while a stop is still outstanding.
+  Completer<void>? stopGate;
+
   /// Ends the sounding clip the way the audio running out does — the only
   /// ending the ViewModel does not already know about.
   void endClip() {
@@ -81,6 +88,8 @@ class _RecordingAudioService implements AudioService {
   @override
   Future<void> stop() async {
     calls.add('stop');
+    final gate = stopGate;
+    if (gate != null) await gate.future;
     if (failStop) throw Exception('stop failed');
     isSounding = false;
   }
@@ -741,6 +750,48 @@ void main() {
       await vm.stop();
 
       expect(notifications, 0);
+      vm.dispose();
+    });
+
+    test('a stop still in flight does not emit after dispose()', () async {
+      final audio = _RecordingAudioService();
+      final vm = await _loadedViewModel(audioService: audio);
+      await vm.play(_aspect(1));
+      expect(_playing(vm), 1);
+
+      // The user taps stop and leaves the screen before the player answers.
+      // phase_screen does not await stop(), so this is the real ordering.
+      audio.stopGate = Completer<void>();
+      final pending = vm.stop();
+      vm.dispose();
+      audio.stopGate!.complete();
+
+      // Clearing the state here would throw: a disposed ChangeNotifier
+      // cannot notify, so the failure surfaces on this future.
+      await expectLater(pending, completes);
+    });
+
+    test('a stop still in flight does not clear a newer clip', () async {
+      final audio = _RecordingAudioService();
+      final vm = await _loadedViewModel(audioService: audio);
+      await vm.play(_aspect(1));
+
+      final gate = Completer<void>();
+      audio.stopGate = gate;
+      // The fake captures the gate synchronously, so clearing the field now
+      // leaves only this stop outstanding — play()'s own stop runs freely.
+      final pending = vm.stop();
+      audio.stopGate = null;
+
+      await vm.play(_aspect(2));
+      expect(_playing(vm), 2);
+
+      gate.complete();
+      await pending;
+
+      expect(_playing(vm), 2,
+          reason: 'a stop the user has already overtaken must not silence '
+              'the card that replaced it');
       vm.dispose();
     });
 
