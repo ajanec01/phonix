@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:phonix/core/widgets/semantic_button.dart';
+import 'package:phonix/features/learn/view/widgets/aspect_preview_button.dart';
 import 'package:phonix/features/learn/domain/model/aspect.dart';
 import 'package:phonix/features/learn/view/screens/aspect_screen.dart';
 import 'package:phonix/features/learn/view/widgets/aspect_card.dart';
@@ -272,7 +272,7 @@ void main() {
         )),
       );
 
-      expect(find.byType(SemanticButton), findsNothing);
+      expect(find.byType(AspectPreviewButton), findsNothing);
       expect(find.byIcon(CupertinoIcons.play_fill), findsNothing);
       expect(find.byIcon(CupertinoIcons.stop_fill), findsNothing);
     });
@@ -292,7 +292,7 @@ void main() {
       expect(find.byIcon(CupertinoIcons.play_fill), findsOneWidget);
       expect(find.byIcon(CupertinoIcons.stop_fill), findsNothing);
 
-      await tester.tap(find.byType(SemanticButton));
+      await tester.tap(find.byType(AspectPreviewButton));
 
       expect(taps, 1);
     });
@@ -313,54 +313,26 @@ void main() {
       expect(find.byIcon(CupertinoIcons.play_fill), findsNothing);
     });
 
-    testWidgets('is a button labelled for the aspect it previews',
+    testWidgets('passes the aspect and the card colour pair to the control',
         (tester) async {
-      final handle = tester.ensureSemantics();
-      final aspect = _aspect(title: 'Rhyming Games');
+      // What the control does with them is its own test's business; this is
+      // only that the card hands them over.
       await tester.pumpWidget(
         _wrap(AspectCard(
-          aspect: aspect,
-          color: AppColors.phase1,
-          foregroundColor: AppColors.phase1OnLight,
-          onPlayPressed: () {},
-        )),
-      );
-
-      expect(
-        tester.getSemantics(find.byType(SemanticButton)),
-        isSemantics(
-          isButton: true,
-          hasTapAction: true,
-          label: 'Play preview sound for Rhyming Games',
-        ),
-      );
-
-      handle.dispose();
-    });
-
-    testWidgets('is labelled "Stop preview sound" while playing',
-        (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _wrap(AspectCard(
-          aspect: _aspect(),
-          color: AppColors.phase1,
-          foregroundColor: AppColors.phase1OnLight,
+          aspect: _aspect(title: 'Rhyming Games'),
+          color: AppColors.phase3,
+          foregroundColor: AppColors.phase3OnLight,
           isPlaying: true,
           onPlayPressed: () {},
         )),
       );
 
-      expect(
-        tester.getSemantics(find.byType(SemanticButton)),
-        isSemantics(
-          isButton: true,
-          hasTapAction: true,
-          label: 'Stop preview sound',
-        ),
-      );
-
-      handle.dispose();
+      final control =
+          tester.widget<AspectPreviewButton>(find.byType(AspectPreviewButton));
+      expect(control.aspectTitle, 'Rhyming Games');
+      expect(control.isPlaying, isTrue);
+      expect(control.color, AppColors.phase3);
+      expect(control.foregroundColor, AppColors.phase3OnLight);
     });
 
     testWidgets(
@@ -381,7 +353,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(SemanticButton));
+      await tester.tap(find.byType(AspectPreviewButton));
       await tester.pumpAndSettle();
 
       expect(observer.pushed.whereType<CupertinoPageRoute>(), isEmpty);
@@ -413,38 +385,6 @@ void main() {
       expect(observer.pushed.whereType<CupertinoPageRoute>(), hasLength(1));
     });
 
-    testWidgets(
-        'uses the card colour pair: supplied color at 12% behind a '
-        'foregroundColor icon', (tester) async {
-      const color = AppColors.phase3;
-      await tester.pumpWidget(
-        _wrap(AspectCard(
-          aspect: _aspect(),
-          color: color,
-          foregroundColor: AppColors.phase3OnLight,
-          onPlayPressed: () {},
-        )),
-      );
-
-      final button = tester.widget<Container>(
-        find.descendant(
-          of: find.byType(SemanticButton),
-          matching: find.byWidgetPredicate(
-            (w) =>
-                w is Container &&
-                w.constraints?.maxWidth == 44 &&
-                w.constraints?.maxHeight == 44,
-          ),
-        ),
-      );
-      final decoration = button.decoration as BoxDecoration;
-      expect(decoration.color, color.withValues(alpha: 0.12));
-      expect(decoration.shape, BoxShape.circle);
-
-      final icon = tester.widget<Icon>(find.byIcon(CupertinoIcons.play_fill));
-      expect(icon.color, AppColors.phase3OnLight);
-    });
-
     testWidgets('the chevron stays the outermost trailing element',
         (tester) async {
       // Apple puts the disclosure chevron last and any row-level accessory
@@ -460,7 +400,7 @@ void main() {
 
       final chevronX =
           tester.getCenter(find.byIcon(CupertinoIcons.chevron_right)).dx;
-      final buttonX = tester.getCenter(find.byType(SemanticButton)).dx;
+      final buttonX = tester.getCenter(find.byType(AspectPreviewButton)).dx;
       expect(chevronX, greaterThan(buttonX));
     });
 

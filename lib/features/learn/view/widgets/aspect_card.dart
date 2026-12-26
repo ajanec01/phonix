@@ -1,10 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../../core/widgets/semantic_button.dart';
 import '../../../../theme/app_colors.dart';
 import '../../domain/model/aspect.dart';
 import '../screens/aspect_screen.dart';
 import 'aspect_icons.dart';
+import 'aspect_preview_button.dart';
 
 class AspectCard extends StatelessWidget {
   const AspectCard({
@@ -136,7 +136,7 @@ class AspectCard extends StatelessWidget {
             ),
           ),
           if (hasPreview) ...[
-            _PreviewButton(
+            AspectPreviewButton(
               aspectTitle: aspect.title,
               isPlaying: isPlaying,
               color: color,
@@ -149,51 +149,6 @@ class AspectCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// The play/stop control for one aspect's preview clip.
-///
-/// A [SemanticButton] rather than a bare `GestureDetector`, so it carries its
-/// own label and activates on Space/Enter as `CLAUDE.md` → Accessibility
-/// requires. Its colours are the card's own icon-tint pair, so it introduces
-/// no contrast ratio the card did not already have.
-class _PreviewButton extends StatelessWidget {
-  const _PreviewButton({
-    required this.aspectTitle,
-    required this.isPlaying,
-    required this.color,
-    required this.foregroundColor,
-    required this.onPressed,
-  });
-  final String aspectTitle;
-  final bool isPlaying;
-  final Color color;
-  final Color foregroundColor;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SemanticButton(
-      onPressed: onPressed,
-      borderRadius: BorderRadius.circular(22),
-      semanticLabel: isPlaying
-          ? 'Stop preview sound'
-          : 'Play preview sound for $aspectTitle',
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          isPlaying ? CupertinoIcons.stop_fill : CupertinoIcons.play_fill,
-          size: 18,
-          color: foregroundColor,
-        ),
       ),
     );
   }
