@@ -238,3 +238,90 @@ obligation or makes the clip ours.
 
 Freesound's generative-AI uploader preferences and the `gen_ai_preference` API field are irrelevant
 here: Phonix plays sounds in an app and trains no models. Do not filter on that field.
+
+## Image licensing
+
+Milestone 3 activities need a picture for each sound. Pictures come from these three sources, in
+this order, and from nowhere else:
+
+| Order | Source | Licence | Canonical licence URL |
+|---|---|---|---|
+| 1 | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) — **Flat** style only | MIT | `github.com/microsoft/fluentui-emoji/blob/main/LICENSE` |
+| 2 | [Twemoji](https://github.com/jdecked/twemoji) — the **graphics**, not the library code | CC BY 4.0 | `creativecommons.org/licenses/by/4.0/` |
+| 3 | [Openclipart](https://openclipart.org/share) | CC0 1.0 | `creativecommons.org/publicdomain/zero/1.0/` |
+
+Twemoji's *code* is MIT and its *graphics* are CC BY 4.0. Only the graphics are bundled, so CC BY
+4.0 is the licence that applies — never cite Twemoji's MIT code licence for an image.
+
+**Work down the list, never sideways.** Search Fluent Flat for every word first. Only widen to
+Twemoji when Fluent has no clear match for that word, and only to Openclipart when neither of the
+first two does. "No clear match" means the source has nothing depicting the word — not that another
+source's drawing is prettier. The order is deliberately the reverse of Audio licensing's CC0-first
+rule: Fluent's MIT notice is one fixed block of text that covers the whole set however many images
+we take, whereas every CC-BY image adds its own permanent per-image credit, so Fluent is the
+cheapest source and Openclipart's CC0 only helps where the first two have nothing.
+
+Fluent Emoji ships 3D, Color, High Contrast and Flat styles. Only **Flat** may be used, so the
+picture set stays visually consistent with the Apple-inspired skin (see Design system). A Fluent
+image from any other style directory is a hard failure, not a near miss.
+
+**Rejected, with no exceptions:** any NonCommercial (`-nc`), NoDerivatives (`-nd`) or ShareAlike
+(`-sa`) licence, and any source or licence not named in the table above.
+
+- NC — Phonix may become paid or ad-supported, and NC art would force re-sourcing and re-testing
+  every activity that used it (the same reason NC audio is rejected).
+- ND — images get resized, padded and re-encoded to ship, and ND forbids distributing a modified
+  work.
+- SA — would push Phonix's own assets, and arguably its code, under a copyleft licence.
+
+An unlisted source is a hard failure even when its licence reads as acceptable: report it and stop,
+do not extend the table yourself. This mirrors Audio licensing's "any other URL" rule, and it also
+rules out stock-image sites, search-engine results and anything whose provenance is a page rather
+than a licence file.
+
+**Record every bundled image in `IMAGE_CREDITS.md`** — item key, source image name, author, source
+URL, licence, changes made, and picture-check status — including the CC0 and MIT ones, which need
+no in-app credit but are listed anyway so provenance is provable rather than assumed. A test must
+assert that images and rows match **in both directions**: every image in an image-paths map has a
+row, and no row names an image that is not bundled. Mirror
+`test/features/learn/data/repository/audio_credits_test.dart`, which already does this for audio,
+so the bundle and the credits file cannot drift apart as Milestone 3 content lands.
+
+**The notices the app itself must show.** `IMAGE_CREDITS.md` does not discharge a licence
+obligation on its own: the notice has to reach the people the app is distributed to — app users,
+not just whoever reads the repository. Extend the existing credits screen
+(`lib/features/learn/view/screens/credits_screen.dart`).
+
+- **Fluent Emoji (MIT)** — MIT requires both the copyright notice and the full permission text in
+  all copies or substantial portions. Show `Copyright (c) Microsoft Corporation.` and the verbatim
+  MIT licence body from the repo's `LICENSE`, permission paragraph and warranty disclaimer
+  included. Do not paraphrase or abridge it.
+- **Twemoji (CC BY 4.0)** — show the credit, a link to the source, a link to
+  `https://creativecommons.org/licenses/by/4.0/`, and a statement that the graphics were changed.
+  Copy the credit line from the repo's `LICENSE` when sourcing, in case it has moved on; today it
+  reads `Copyright (c) 2022–present Jason Sofonia & Justine De Caires` and
+  `Copyright (c) 2014–2021 Twitter`. Twemoji's own README accepts an About or Settings mention in
+  a mobile app, which the credits screen is.
+- **Openclipart (CC0)** — no in-app notice required; the `IMAGE_CREDITS.md` row is enough. CC0
+  still forbids claiming we drew it.
+
+**No image ships before its notice does.** An MIT or CC-BY image must not reach a build until the
+credits screen carries the text above, exactly as a CC-BY clip must not (see Audio licensing).
+
+**"Recognisable as the word" is a human gate. Agents cannot discharge it.** The question is not
+whether a file depicts something — it is whether a four- or five-year-old looks at it and says the
+target word rather than a synonym, and no agent can settle that. An agent must still run the
+structural checks: the source's own name, keywords and metadata for the file match the target word;
+the file exists, parses and is not blank; and, for Fluent, that it came from the Flat style. But it
+must never claim an image is recognisable. New rows go into `IMAGE_CREDITS.md` with picture-check
+`pending`, and the PR body lists every image as "pending human picture-check". Before an image
+ships, a person looks at it and replaces `pending` with the date (`YYYY-MM-DD`). An image that
+fails the look is re-sourced, not kept.
+
+Resizing, recolouring, padding, cropping or converting an image is a modification, and modification
+never removes a licence obligation or makes the image ours. Record what was done in the row's
+"changes made" column, and keep CC-BY's "state the changes" notice in step with it.
+
+**The bundled file format is not settled here.** Fluent Flat files are SVG and the app has no SVG
+renderer, so whether images ship as SVG behind a new renderer dependency or as rasterised PNG is
+for the image-sourcing issue to decide, not for this policy.
