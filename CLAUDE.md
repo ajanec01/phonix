@@ -247,11 +247,12 @@ this order, and from nowhere else:
 | Order | Source | Licence | Canonical licence URL |
 |---|---|---|---|
 | 1 | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) — **Flat** style only | MIT | `github.com/microsoft/fluentui-emoji/blob/main/LICENSE` |
-| 2 | [Twemoji](https://github.com/jdecked/twemoji) — the **graphics**, not the library code | CC BY 4.0 | `creativecommons.org/licenses/by/4.0/` |
+| 2 | [Twemoji](https://github.com/jdecked/twemoji) — the **graphics** (`LICENSE-GRAPHICS`), not the library code (`LICENSE`) | CC BY 4.0 | `creativecommons.org/licenses/by/4.0/` |
 | 3 | [Openclipart](https://openclipart.org/share) | CC0 1.0 | `creativecommons.org/publicdomain/zero/1.0/` |
 
-Twemoji's *code* is MIT and its *graphics* are CC BY 4.0. Only the graphics are bundled, so CC BY
-4.0 is the licence that applies — never cite Twemoji's MIT code licence for an image.
+Twemoji's *code* is MIT (`LICENSE`) and its *graphics* are CC BY 4.0 (`LICENSE-GRAPHICS`). Only the
+graphics are bundled, so CC BY 4.0 is the licence that applies — never cite Twemoji's MIT code
+licence for an image.
 
 **Work down the list, never sideways.** Search Fluent Flat for every word first. Only widen to
 Twemoji when Fluent has no clear match for that word, and only to Openclipart when neither of the
@@ -298,8 +299,11 @@ not just whoever reads the repository. Extend the existing credits screen
   included. Do not paraphrase or abridge it.
 - **Twemoji (CC BY 4.0)** — show the credit, a link to the source, a link to
   `https://creativecommons.org/licenses/by/4.0/`, and a statement that the graphics were changed.
-  Copy the credit line from the repo's `LICENSE` when sourcing, in case it has moved on; today it
-  reads `Copyright (c) 2022–present Jason Sofonia & Justine De Caires` and
+  `LICENSE-GRAPHICS` is the unmodified CC BY 4.0 legal text and names nobody, so the names to credit
+  come from the project's `LICENSE`. That file is the MIT *code* licence: take the copyright
+  holders' names from it, never its licence terms, which do not apply to an image. Re-read it when
+  sourcing in case the names have moved on; today they read
+  `Copyright (c) 2022–present Jason Sofonia & Justine De Caires` and
   `Copyright (c) 2014–2021 Twitter`. Twemoji's own README accepts an About or Settings mention in
   a mobile app, which the credits screen is.
 - **Openclipart (CC0)** — no in-app notice required; the `IMAGE_CREDITS.md` row is enough. CC0
