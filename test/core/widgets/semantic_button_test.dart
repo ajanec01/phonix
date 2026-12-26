@@ -376,6 +376,64 @@ void main() {
     });
 
     testWidgets(
+      'a labelled button is still activatable by a screen reader',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        int taps = 0;
+        await tester.pumpWidget(
+          _wrap(
+            SemanticButton(
+              onPressed: () => taps++,
+              semanticLabel: 'Play preview sound',
+              child: const Text('child'),
+            ),
+          ),
+        );
+
+        // The label excludes the descendant GestureDetector's semantics, so
+        // the tap action has to come from the button's own node.
+        expect(
+          tester.getSemantics(find.byType(SemanticButton)),
+          isSemantics(
+            isButton: true,
+            hasTapAction: true,
+            label: 'Play preview sound',
+          ),
+        );
+
+        tester.semantics.tap(find.semantics.byLabel('Play preview sound'));
+        await tester.pump();
+
+        expect(taps, 1);
+
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'an unlabelled button fires onPressed once per screen-reader tap',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        int taps = 0;
+        await tester.pumpWidget(
+          _wrap(
+            SemanticButton(
+              onPressed: () => taps++,
+              child: const Text('child'),
+            ),
+          ),
+        );
+
+        tester.semantics.tap(find.semantics.byLabel('child'));
+        await tester.pump();
+
+        expect(taps, 1);
+
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
       'focus highlight does not toggle the state when value is unchanged',
       (tester) async {
         // Drives the early-return branch in onShowFocusHighlight where the

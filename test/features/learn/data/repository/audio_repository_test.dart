@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:phonix/features/learn/data/repository/audio_repository.dart';
@@ -59,6 +61,36 @@ void main() {
         throwsA(same(error)),
       );
       verify(() => service.stop()).called(1);
+    });
+  });
+
+  group('AudioRepository.playbackComplete', () {
+    test('surfaces the service stream unchanged', () async {
+      final completions = StreamController<void>();
+      addTearDown(completions.close);
+      when(() => service.playbackComplete)
+          .thenAnswer((_) => completions.stream);
+
+      final emitted = <void>[];
+      final subscription = repository.playbackComplete.listen(emitted.add);
+      addTearDown(subscription.cancel);
+
+      completions
+        ..add(null)
+        ..add(null);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(emitted, hasLength(2));
+    });
+  });
+
+  group('AudioRepository default service', () {
+    testWidgets('builds its own player when none is injected', (tester) async {
+      // The default is what lets a ViewModel hold this repository without
+      // importing anything from `data/service/`, which `CLAUDE.md` →
+      // Dependency rules forbids above the data layer.
+      expect(AudioRepository.new, returnsNormally);
+      await tester.pump();
     });
   });
 

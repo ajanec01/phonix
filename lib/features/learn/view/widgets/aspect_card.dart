@@ -4,6 +4,7 @@ import '../../../../theme/app_colors.dart';
 import '../../domain/model/aspect.dart';
 import '../screens/aspect_screen.dart';
 import 'aspect_icons.dart';
+import 'aspect_preview_button.dart';
 
 class AspectCard extends StatelessWidget {
   const AspectCard({
@@ -11,10 +12,23 @@ class AspectCard extends StatelessWidget {
     required this.aspect,
     required this.color,
     required this.foregroundColor,
+    this.isPlaying = false,
+    this.onPlayPressed,
   });
   final Aspect aspect;
   final Color color;
   final Color foregroundColor;
+
+  /// Whether this aspect's preview clip is the one currently playing — the
+  /// control then offers to stop it rather than to start it.
+  final bool isPlaying;
+
+  /// Starts or stops this aspect's preview clip.
+  ///
+  /// `null` for an aspect with no bundled sounds, and then no preview control
+  /// is drawn at all: a disabled button would promise audio the aspect does
+  /// not have.
+  final VoidCallback? onPlayPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -36,67 +50,105 @@ class AspectCard extends StatelessWidget {
             ),
           ),
         );
-    return Semantics(
-      button: true,
-      container: true,
-      onTap: navigate,
-      child: GestureDetector(
-        onTap: navigate,
-        excludeFromSemantics: true,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borderColor),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(aspectIcon(aspect.iconKey),
-                    size: 20, color: foregroundColor),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            aspect.title,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
+    final chevron = Icon(CupertinoIcons.chevron_right,
+        size: 14, color: chevronColor);
+    // A card with a preview control carries two trailing elements, and the
+    // chevron is the outer one — Apple puts the disclosure chevron last and
+    // any row-level accessory button to its left. It can only sit there as a
+    // sibling of the navigate region, so on those cards it loses its own tap
+    // target; the rest of the row still navigates. On a card without a
+    // preview it stays inside the navigate region, where it is tappable.
+    final hasPreview = onPlayPressed != null;
+
+    // The preview control is a sibling of the navigate region, not a child of
+    // it: `CLAUDE.md` → Accessibility asks every interactive element to be
+    // reachable on its own, and an interactive node nested inside the card's
+    // `Semantics(button: true, container: true)` would not be.
+    return Container(
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              container: true,
+              onTap: navigate,
+              child: GestureDetector(
+                onTap: navigate,
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
                         ),
+                        child: Icon(aspectIcon(aspect.iconKey),
+                            size: 20, color: foregroundColor),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    aspect.title,
+                                    style:
+                                        Theme.of(context).textTheme.titleSmall,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _ActivityTag(
+                                  label: aspect.activityLabel,
+                                  color: color,
+                                  foregroundColor: foregroundColor,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              aspect.description,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!hasPreview) ...[
                         const SizedBox(width: 8),
-                        _ActivityTag(
-                          label: aspect.activityLabel,
-                          color: color,
-                          foregroundColor: foregroundColor,
-                        ),
+                        chevron,
                       ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      aspect.description,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Icon(CupertinoIcons.chevron_right,
-                  size: 14, color: chevronColor),
-            ],
+            ),
           ),
-        ),
+          if (hasPreview) ...[
+            AspectPreviewButton(
+              aspectTitle: aspect.title,
+              isPlaying: isPlaying,
+              color: color,
+              foregroundColor: foregroundColor,
+              onPressed: onPlayPressed!,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 16, 0),
+              child: chevron,
+            ),
+          ],
+        ],
       ),
     );
   }

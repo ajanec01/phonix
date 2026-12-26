@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phonix/features/learn/view/widgets/aspect_preview_button.dart';
 import 'package:phonix/features/learn/domain/model/aspect.dart';
 import 'package:phonix/features/learn/view/screens/aspect_screen.dart';
 import 'package:phonix/features/learn/view/widgets/aspect_card.dart';
@@ -210,9 +211,7 @@ void main() {
         find
             .descendant(
               of: find.byType(AspectCard),
-              matching: find.byWidgetPredicate(
-                (w) => w is Container && w.padding == const EdgeInsets.all(16),
-              ),
+              matching: find.byType(Container),
             )
             .first,
       );
@@ -247,7 +246,9 @@ void main() {
         )),
       );
 
-      final node = tester.getSemantics(find.byType(AspectCard));
+      // The navigate region, not the card root: the preview control is a
+      // sibling of it, so the card itself no longer carries the node.
+      final node = tester.getSemantics(find.text(aspect.title));
       final data = node.getSemanticsData();
       expect(
         node,
@@ -258,6 +259,172 @@ void main() {
       expect(data.label, contains(aspect.description));
 
       handle.dispose();
+    });
+  });
+
+  group('AspectCard preview control', () {
+    testWidgets('is absent when onPlayPressed is null', (tester) async {
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+        )),
+      );
+
+      expect(find.byType(AspectPreviewButton), findsNothing);
+      expect(find.byIcon(CupertinoIcons.play_fill), findsNothing);
+      expect(find.byIcon(CupertinoIcons.stop_fill), findsNothing);
+    });
+
+    testWidgets('shows a play icon and calls onPlayPressed when tapped',
+        (tester) async {
+      int taps = 0;
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+          onPlayPressed: () => taps++,
+        )),
+      );
+
+      expect(find.byIcon(CupertinoIcons.play_fill), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.stop_fill), findsNothing);
+
+      await tester.tap(find.byType(AspectPreviewButton));
+
+      expect(taps, 1);
+    });
+
+    testWidgets('shows a stop icon while this aspect is playing',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+          isPlaying: true,
+          onPlayPressed: () {},
+        )),
+      );
+
+      expect(find.byIcon(CupertinoIcons.stop_fill), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.play_fill), findsNothing);
+    });
+
+    testWidgets('passes the aspect and the card colour pair to the control',
+        (tester) async {
+      // What the control does with them is its own test's business; this is
+      // only that the card hands them over.
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(title: 'Rhyming Games'),
+          color: AppColors.phase3,
+          foregroundColor: AppColors.phase3OnLight,
+          isPlaying: true,
+          onPlayPressed: () {},
+        )),
+      );
+
+      final control =
+          tester.widget<AspectPreviewButton>(find.byType(AspectPreviewButton));
+      expect(control.aspectTitle, 'Rhyming Games');
+      expect(control.isPlaying, isTrue);
+      expect(control.color, AppColors.phase3);
+      expect(control.foregroundColor, AppColors.phase3OnLight);
+    });
+
+    testWidgets(
+        'is a sibling of the navigate region: it does not navigate, and the '
+        'card node does not absorb its label', (tester) async {
+      final handle = tester.ensureSemantics();
+      final aspect = _aspect(title: 'Rhyming Games');
+      final observer = _RecordingNavigatorObserver();
+      await tester.pumpWidget(
+        _wrap(
+          AspectCard(
+            aspect: aspect,
+            color: AppColors.phase1,
+            foregroundColor: AppColors.phase1OnLight,
+            onPlayPressed: () {},
+          ),
+          observer: observer,
+        ),
+      );
+
+      await tester.tap(find.byType(AspectPreviewButton));
+      await tester.pumpAndSettle();
+
+      expect(observer.pushed.whereType<CupertinoPageRoute>(), isEmpty);
+
+      final cardNode = tester.getSemantics(find.text(aspect.title));
+      expect(cardNode.getSemanticsData().label, isNot(contains('preview')));
+
+      handle.dispose();
+    });
+
+    testWidgets('tapping the card body still navigates when a preview button '
+        'is shown', (tester) async {
+      final observer = _RecordingNavigatorObserver();
+      await tester.pumpWidget(
+        _wrap(
+          AspectCard(
+            aspect: _aspect(),
+            color: AppColors.phase1,
+            foregroundColor: AppColors.phase1OnLight,
+            onPlayPressed: () {},
+          ),
+          observer: observer,
+        ),
+      );
+
+      await tester.tap(find.text('Listening Walk'));
+      await tester.pumpAndSettle();
+
+      expect(observer.pushed.whereType<CupertinoPageRoute>(), hasLength(1));
+    });
+
+    testWidgets('the chevron stays the outermost trailing element',
+        (tester) async {
+      // Apple puts the disclosure chevron last and any row-level accessory
+      // button to its left, so a card with a preview reads "… ▶ ›".
+      await tester.pumpWidget(
+        _wrap(AspectCard(
+          aspect: _aspect(),
+          color: AppColors.phase1,
+          foregroundColor: AppColors.phase1OnLight,
+          onPlayPressed: () {},
+        )),
+      );
+
+      final chevronX =
+          tester.getCenter(find.byIcon(CupertinoIcons.chevron_right)).dx;
+      final buttonX = tester.getCenter(find.byType(AspectPreviewButton)).dx;
+      expect(chevronX, greaterThan(buttonX));
+    });
+
+    testWidgets('a card with no preview keeps the chevron inside the '
+        'navigable region', (tester) async {
+      // There it is part of the tap target, which is worth more than the
+      // ordering it would gain by moving out.
+      final observer = _RecordingNavigatorObserver();
+      await tester.pumpWidget(
+        _wrap(
+          AspectCard(
+            aspect: _aspect(),
+            color: AppColors.phase1,
+            foregroundColor: AppColors.phase1OnLight,
+          ),
+          observer: observer,
+        ),
+      );
+
+      await tester.tap(find.byIcon(CupertinoIcons.chevron_right));
+      await tester.pumpAndSettle();
+
+      expect(observer.pushed, hasLength(2), reason: 'the card navigated');
+      expect(find.byType(AspectScreen), findsOneWidget);
     });
   });
 }
